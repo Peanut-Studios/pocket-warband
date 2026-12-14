@@ -1,7 +1,7 @@
 extends Control
 ## Title screen. Press the action button to start.
 
-@export var title: String = "PIXEL HOP"
+@export var title: String = "POCKET WARBAND"
 
 
 func _ready() -> void:

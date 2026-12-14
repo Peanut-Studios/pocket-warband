@@ -1,12 +1,13 @@
 extends Control
-## Shows the score. Press the action button to play again.
+## Shows fights won. Press the action button (or click) to start a new run.
 
 const INPUT_DELAY := 0.4
 var _ready_for_input := false
 
 
 func _ready() -> void:
-	$Score.text = "SCORE %d" % GameState.last_score
+	$Heading.text = "VICTORY!" if GameState.last_victory else "RUN OVER"
+	$Score.text = "FIGHTS WON %d" % GameState.last_score
 	$Best.text = "BEST %d" % GameState.high_score
 	await get_tree().create_timer(INPUT_DELAY).timeout
 	_ready_for_input = true
