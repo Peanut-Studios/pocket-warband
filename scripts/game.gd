@@ -7,19 +7,25 @@ signal finished(score: int)
 
 enum Phase { STARTER, SHOP, BATTLE, RESULT, RELIC, OVER }
 
+const FONT_PATH := "res://assets/fonts/game_font.ttf"
 const FONT_SIZE := 8
-const ALLY_X := 136.0
-const ENEMY_X := 168.0
-const SLOT_STEP := 24.0
-const UNIT_Y := 60.0
+const TOP_H := 20.0
+## Units are 16x16 sprites drawn at 2x, bosses at 3x. Feet stand on FLOOR_Y.
+const UNIT_SCALE := 2
+const BOSS_SCALE := 3
+const FLOOR_Y := 82.0
+const ALLY_X := 124.0
+const ENEMY_X := 164.0
+const SLOT_STEP := 29.0
 const RESULT_TIME := 1.4
 const BATTLE_END_PAUSE := 0.6
 const CARD_W := 40.0
-const CARD_H := 54.0
-const CARD_Y := 118.0
+const CARD_H := 56.0
+const CARD_Y := 122.0
 const BAG_RECT := Rect2(182, CARD_Y, 40, CARD_H)
-const REROLL_RECT := Rect2(230, CARD_Y, 84, 22)
-const FIGHT_RECT := Rect2(230, 146, 84, 26)
+const REROLL_RECT := Rect2(228, CARD_Y, 88, 24)
+const FIGHT_RECT := Rect2(228, 150, 88, 28)
+const TAG_COLORS := {"Knight": Palette.SKY, "Ranger": Palette.GREEN, "Beast": Palette.ORANGE, "Mage": Palette.RED}
 
 ## Tests set this to false so the game does not change scenes.
 @export var auto_transition: bool = true
@@ -38,10 +44,13 @@ var info: String = ""
 var _timer: float = 0.0
 var _after_result_phase: Phase = Phase.SHOP
 var _tex := {}
+var _font: Font = ThemeDB.fallback_font
 
 
 func _ready() -> void:
 	run = Run.new(rng_seed)
+	if ResourceLoader.exists(FONT_PATH):
+		_font = load(FONT_PATH)
 	for f in DirAccess.get_files_at("res://assets/sprites"):
 		var file := f.trim_suffix(".import")
 		if file.ends_with(".png") and not _tex.has(file.get_basename()):
@@ -165,7 +174,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _card_rect(i).has_point(p):
 					buy(i)
 			for i in run.team.size():
-				if _unit_rect(true, i).grow(3).has_point(p):
+				if _unit_rect(true, i).has_point(p):
 					click_unit(i)
 			if REROLL_RECT.has_point(p):
 				reroll()
@@ -190,14 +199,14 @@ func _hover_text(p: Vector2) -> String:
 					var o := run.shop[i]
 					return _unit_text(o.id) if o.kind == "unit" else Data.item_text(o.id)
 			for i in run.team.size():
-				if _unit_rect(true, i).grow(3).has_point(p):
+				if _unit_rect(true, i).has_point(p):
 					var u := run.team[i]
 					var t := "%s L%d" % [Data.UNITS[u.id].name, u.level]
 					return t + (" with " + Data.item_text(u.item) if u.item != "" else ". Click two units to swap")
 			if BAG_RECT.has_point(p) and run.bag != "":
 				return Data.item_text(run.bag) + ". Click a unit"
 	for i in run.relics.size():
-		if Rect2(318 - 17 * (i + 1), 1, 16, 16).has_point(p):
+		if _relic_rect(i).has_point(p):
 			return "%s: %s" % [Data.RELICS[run.relics[i]].name, Data.RELICS[run.relics[i]].text]
 	return ""
 
@@ -210,43 +219,50 @@ func _unit_text(id: String) -> String:
 
 # ---------------------------------------------------------------- layout
 
+func _unit_size(f: Fighter) -> Vector2:
+	var s := BOSS_SCALE if f != null and f.is_boss else UNIT_SCALE
+	return Vector2(16, 16) * s
+
+
 func _unit_pos(is_ally: bool, i: int) -> Vector2:
-	if is_ally:
-		return Vector2(ALLY_X - SLOT_STEP * i, UNIT_Y)
-	return Vector2(ENEMY_X + SLOT_STEP * i, UNIT_Y)
+	var x := ALLY_X - SLOT_STEP * i if is_ally else ENEMY_X + SLOT_STEP * i
+	return Vector2(x, FLOOR_Y - 16 * UNIT_SCALE)
 
 
 func _unit_rect(is_ally: bool, i: int) -> Rect2:
-	return Rect2(_unit_pos(is_ally, i), Vector2(16, 16))
+	return Rect2(_unit_pos(is_ally, i), Vector2(16, 16) * UNIT_SCALE)
 
 
 func _card_rect(i: int) -> Rect2:
-	return Rect2(6 + 44 * i, CARD_Y, CARD_W, CARD_H)
+	return Rect2(4 + 44 * i, CARD_Y, CARD_W, CARD_H)
+
+
+func _relic_rect(i: int) -> Rect2:
+	return Rect2(300 - 18 * i, 2, 16, 16)
 
 
 func _choice_rect(i: int, n: int) -> Rect2:
 	var w := 92.0
-	var x0 := 160.0 - (w * n + 6.0 * (n - 1)) / 2.0
-	return Rect2(x0 + (w + 6.0) * i, 40, w, 96)
+	var x0 := 160.0 - (w * n + 8.0 * (n - 1)) / 2.0
+	return Rect2(x0 + (w + 8.0) * i, 40, w, 108)
 
 
 # ---------------------------------------------------------------- drawing
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 320, 180), Palette.BG)
-	if phase != Phase.STARTER and phase != Phase.RELIC:
-		draw_rect(Rect2(0, UNIT_Y + 18, 320, 4), Palette.DARK)
+	_draw_backdrop()
 	_draw_top_bar()
 	match phase:
 		Phase.STARTER:
-			_text(Vector2(0, 30), "PICK A STARTER", Palette.YELLOW, 320)
+			_shadow_text(Vector2(0, 34), "CHOOSE YOUR FIRST WARRIOR", Palette.YELLOW, 320)
 			for i in run.starter_offer.size():
-				_draw_choice(i, run.starter_offer.size(), run.starter_offer[i], Data.UNITS[run.starter_offer[i]].name, Data.UNITS[run.starter_offer[i]].tag)
+				var u: Dictionary = Data.UNITS[run.starter_offer[i]]
+				_draw_choice(i, run.starter_offer.size(), run.starter_offer[i], u.name, u.tag, TAG_COLORS[u.tag])
 		Phase.RELIC:
-			_text(Vector2(0, 30), "BOSS DOWN! PICK A RELIC", Palette.YELLOW, 320)
+			_shadow_text(Vector2(0, 34), "BOSS DEFEATED! CLAIM A RELIC", Palette.YELLOW, 320)
 			for i in run.relic_offer.size():
 				var r: Dictionary = Data.RELICS[run.relic_offer[i]]
-				_draw_choice(i, run.relic_offer.size(), run.relic_offer[i], r.name, r.text)
+				_draw_choice(i, run.relic_offer.size(), run.relic_offer[i], r.name, r.text, Palette.LIGHT)
 		Phase.SHOP:
 			_draw_line(run.build_team(), true, false)
 			_draw_synergies()
@@ -254,127 +270,177 @@ func _draw() -> void:
 		Phase.BATTLE, Phase.RESULT, Phase.OVER:
 			_draw_line(battle.ally, true, true)
 			_draw_line(battle.enemy, false, true)
+			var stacked := {}
 			for p in battle.popups:
 				var age: float = p.age
 				var txt: String = p.text
-				var pos := _unit_pos(p.ally, p.index) + Vector2(0, -4 - 16.0 * age)
-				_text(pos, txt, Palette.GREEN if txt.begins_with("+") else Palette.WHITE, 16)
+				var key := "%s%d" % [p.ally, p.index]
+				var n: int = stacked.get(key, 0)
+				stacked[key] = n + 1
+				var pos := _unit_pos(p.ally, p.index) + Vector2([0, -9, 9, -4, 4][n % 5], -6 - 14.0 * age)
+				_shadow_text(pos, txt, Palette.GREEN if txt.begins_with("+") or txt == "REVIVE" else Palette.WHITE, 16 * UNIT_SCALE)
 			if phase != Phase.BATTLE:
-				var msg := "VICTORY +%d GOLD" % run.win_gold() if last_won else "DEFEAT  -1 HEART"
-				if run.victory:
-					msg = "YOU CONQUERED ALL 3 STAGES!"
-				elif run.over:
-					msg = "YOUR WARBAND FELL"
-				draw_rect(Rect2(0, 100, 320, 16), Palette.DARK)
-				_text(Vector2(0, 112), msg, Palette.YELLOW if last_won else Palette.RED, 320)
+				_draw_result_banner()
 	var hint := info
 	if hint == "" and phase == Phase.SHOP:
-		hint = "Hover anything for info. Click two units to swap places."
+		hint = "Hover for details. Click two of your units to swap them."
 	if hint != "" and phase != Phase.BATTLE:
-		var y := 152.0 if phase == Phase.STARTER or phase == Phase.RELIC else 110.0
+		var y := 160.0 if phase == Phase.STARTER or phase == Phase.RELIC else 119.0
 		_text(Vector2(4, y), hint, Palette.LIGHT if info != "" else Palette.MID, 312, HORIZONTAL_ALIGNMENT_LEFT)
 
 
+## Night sky, a tree line and a stone floor the warbands stand on.
+func _draw_backdrop() -> void:
+	draw_rect(Rect2(0, 0, 320, 180), Palette.BG)
+	for band in 4:
+		draw_rect(Rect2(0, TOP_H + band * 8, 320, 8), Palette.BG.lerp(Palette.DARK, 0.25 * band))
+	var dim := Color(0.45, 0.5, 0.6)
+	for i in 11:
+		var t: Texture2D = _tex.tree if i % 3 != 1 else _tex.tree_alt
+		var x := -8.0 + i * 31.0 + (6.0 if i % 2 == 0 else 0.0)
+		draw_texture_rect(t, Rect2(x, FLOOR_Y - 40 + (i % 2) * 4, 32, 32), false, dim)
+	for col in 21:
+		for row in 2:
+			var t: Texture2D = _tex.floor if (col + row) % 3 != 0 else _tex.floor_alt
+			draw_texture_rect(t, Rect2(col * 16 - 4, FLOOR_Y + row * 16, 16, 16), false, Color(0.7, 0.7, 0.75) if row == 0 else Color(0.45, 0.45, 0.5))
+	for i in 9:
+		draw_texture(_tex.grass, Vector2(6 + i * 37, FLOOR_Y - 10), Color(0.6, 0.7, 0.6))
+	draw_rect(Rect2(0, FLOOR_Y + 30, 320, 180 - FLOOR_Y - 30), Palette.BG)
+
+
 func _draw_top_bar() -> void:
-	draw_rect(Rect2(0, 0, 320, 18), Palette.DARK)
-	var label := "STAGE %d  FIGHT %d/%d" % [run.stage, run.round_i, Data.ROUNDS_PER_STAGE]
+	_panel(Rect2(0, 0, 320, TOP_H), Palette.DARK)
+	var label := "STAGE %d   FIGHT %d/%d" % [run.stage, run.round_i, Data.ROUNDS_PER_STAGE]
 	if run.is_boss_round() and phase != Phase.STARTER:
-		label = "STAGE %d  BOSS: %s" % [run.stage, Data.BOSSES[run.stage - 1].name]
-	_text(Vector2(4, 12), label, Palette.WHITE, 140, HORIZONTAL_ALIGNMENT_LEFT)
-	draw_texture(_tex.coin, Vector2(150, 5))
-	_text(Vector2(160, 12), str(run.gold), Palette.YELLOW, 20, HORIZONTAL_ALIGNMENT_LEFT)
+		label = "STAGE %d   BOSS: %s" % [run.stage, Data.BOSSES[run.stage - 1].name]
+	_shadow_text(Vector2(5, 13), label, Palette.WHITE, 150, HORIZONTAL_ALIGNMENT_LEFT)
+	draw_texture(_tex.coin, Vector2(156, 2))
+	_shadow_text(Vector2(174, 13), str(run.gold), Palette.YELLOW, 24, HORIZONTAL_ALIGNMENT_LEFT)
 	for i in run.hearts:
-		draw_texture(_tex.heart, Vector2(182 + 9 * i, 5))
+		draw_texture(_tex.heart, Vector2(196 + 15 * i, 2))
 	for i in run.relics.size():
-		draw_texture(_tex[run.relics[i]], Vector2(318 - 17 * (i + 1), 1))
+		draw_texture(_tex[run.relics[i]], _relic_rect(i).position)
 
 
 func _draw_line(line: Array[Fighter], is_ally: bool, in_battle: bool) -> void:
 	for i in line.size():
 		var f := line[i]
+		var size := _unit_size(f)
 		var pos := _unit_pos(is_ally, i)
-		var tex: Texture2D = _tex[f.id]
-		var size := Vector2(16, 16)
-		if f.is_boss:
-			size = Vector2(32, 32)
-			pos += Vector2(0, -16)
+		pos.y = FLOOR_Y - size.y
 		if f.lunge > 0.0:
-			pos.x += 3.0 if is_ally else -3.0
+			pos.x += 4.0 if is_ally else -4.0
+		# Shadow under the feet.
+		draw_rect(Rect2(pos.x + 4, FLOOR_Y - 2, size.x - 8, 3), Color(0, 0, 0, 0.35))
 		var mod := Color.WHITE
 		if not f.alive():
-			mod = Color(1, 1, 1, 0.2)
+			mod = Color(1, 1, 1, 0.15)
 		elif f.flash > 0.0:
-			mod = Color(1, 0.45, 0.45)
-		draw_texture_rect(tex, Rect2(pos, size), false, mod)
+			mod = Color(1.0, 0.4, 0.4)
 		if is_ally and not in_battle and i == selected:
-			draw_rect(Rect2(pos - Vector2(2, 2), size + Vector2(4, 4)), Palette.YELLOW, false)
-		var bar_y := UNIT_Y + 18.0
+			_panel(Rect2(pos - Vector2(2, 2), size + Vector2(4, 4)), Color(Palette.YELLOW, 0.25), Palette.YELLOW)
+		draw_texture_rect(_tex[f.id], Rect2(pos, size), false, mod)
 		if f.alive():
-			draw_rect(Rect2(pos.x, bar_y, size.x, 2), Palette.RED)
-			draw_rect(Rect2(pos.x, bar_y, size.x * f.hp / float(f.max_hp), 2), Palette.GREEN)
+			var bar := Rect2(pos.x + 4, FLOOR_Y + 3, size.x - 8, 3)
+			draw_rect(bar.grow(1), Palette.BG)
+			draw_rect(bar, Palette.RED)
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * f.hp / float(f.max_hp), bar.size.y)), Palette.GREEN)
 		if is_ally:
 			for l in f.level:
-				draw_rect(Rect2(pos.x + 3 * l, UNIT_Y - 4, 2, 2), Palette.YELLOW)
+				draw_rect(Rect2(pos.x + 2 + 4 * l, pos.y - 3, 3, 3), Palette.YELLOW)
 			if f.item != "" and not in_battle:
-				draw_texture(_tex[f.item], Vector2(pos.x, UNIT_Y + 22))
+				draw_texture(_tex[f.item], Vector2(pos.x + 8, FLOOR_Y + 9))
 
 
 func _draw_synergies() -> void:
-	var counts := run.tag_counts()
-	var y := 30.0
+	var r := Rect2(ENEMY_X + 6, TOP_H + 4, 148, 52)
+	_panel(r, Color(Palette.BG, 0.8))
+	var y := r.position.y + 10
 	if run.is_boss_round():
-		_text(Vector2(ENEMY_X, y), "NEXT: " + Data.BOSSES[run.stage - 1].name, Palette.RED, 150, HORIZONTAL_ALIGNMENT_LEFT)
-	y += 12.0
+		_shadow_text(Vector2(r.position.x + 4, y), "NEXT: " + Data.BOSSES[run.stage - 1].name, Palette.RED, 140, HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		_shadow_text(Vector2(r.position.x + 4, y), "SYNERGIES", Palette.YELLOW, 140, HORIZONTAL_ALIGNMENT_LEFT)
+	y += 10.0
+	var counts := run.tag_counts()
 	for t in Data.TAGS:
 		var tier := run.tag_tier(t)
-		var col := Palette.MID if tier == 0 else (Palette.GREEN if tier == 1 else Palette.YELLOW)
 		var n: int = counts[t]
-		var label := "%s %d/2" % [t, n] if n < 2 else ("%s %d/3" % [t, n] if n < 3 else "%s %d (x2)" % [t, n])
-		_text(Vector2(ENEMY_X, y), "%s: %s" % [label, Data.TAG_BONUS[t]], col, 150, HORIZONTAL_ALIGNMENT_LEFT)
-		y += 10.0
+		var col: Color = TAG_COLORS[t] if tier > 0 else Palette.MID
+		var label := "%s %d/2" % [t, n] if n < 2 else ("%s %d/3" % [t, n] if n < 3 else "%s %d x2" % [t, n])
+		_text(Vector2(r.position.x + 4, y), "%s  %s" % [label, Data.TAG_BONUS[t]], col, 140, HORIZONTAL_ALIGNMENT_LEFT)
+		y += 9.0
 
 
 func _draw_shop() -> void:
 	for i in run.shop.size():
 		var o := run.shop[i]
 		var r := _card_rect(i)
-		draw_rect(r, Palette.DARK)
 		if o.sold:
-			_text(r.position + Vector2(0, 30), "SOLD", Palette.MID, CARD_W)
+			_panel(r, Palette.BG, Palette.DARK)
+			_text(r.position + Vector2(0, 32), "SOLD", Palette.DARK, CARD_W)
 			continue
 		var can := run.can_buy(i)
-		draw_rect(r, Palette.LIGHT if can else Palette.MID, false)
-		draw_texture(_tex[o.id], r.position + Vector2(12, 6))
+		_panel(r, Palette.DARK if can else Palette.BG, Palette.LIGHT if can else Palette.MID)
+		draw_texture_rect(_tex[o.id], Rect2(r.position + Vector2(4, 3), Vector2(32, 32)), false, Color.WHITE if can else Color(1, 1, 1, 0.5))
 		var nm: String = Data.UNITS[o.id].name if o.kind == "unit" else Data.ITEMS[o.id].name
-		_text(r.position + Vector2(0, 32), nm.split(" ")[-1], Palette.WHITE, CARD_W)
-		var tag: String = Data.UNITS[o.id].tag if o.kind == "unit" else "item"
-		_text(r.position + Vector2(0, 41), tag, Palette.LIGHT, CARD_W)
-		draw_texture(_tex.coin, r.position + Vector2(13, 44))
+		_text(r.position + Vector2(0, 43), nm.split(" ")[-1], Palette.WHITE, CARD_W)
+		var tag: String = Data.UNITS[o.id].tag if o.kind == "unit" else Data.ITEMS[o.id].tag
 		var cost := Data.UNIT_COST if o.kind == "unit" else Data.ITEM_COST
-		_text(r.position + Vector2(22, 51), str(cost), Palette.YELLOW, 12, HORIZONTAL_ALIGNMENT_LEFT)
-	draw_rect(BAG_RECT, Palette.DARK)
+		_text(r.position + Vector2(0, 52), tag if o.kind == "unit" else "for " + tag, TAG_COLORS[tag], CARD_W)
+		draw_rect(Rect2(r.end.x - 9, r.position.y + 2, 7, 9), Palette.BG)
+		_text(Vector2(r.end.x - 9, r.position.y + 9), str(cost), Palette.YELLOW, 7)
+	_panel(BAG_RECT, Palette.BG, Palette.MID)
 	_text(BAG_RECT.position + Vector2(0, 10), "BAG", Palette.MID, BAG_RECT.size.x)
 	if run.bag != "":
-		draw_texture(_tex[run.bag], BAG_RECT.position + Vector2(12, 16))
-		_text(BAG_RECT.position + Vector2(0, 46), "click unit", Palette.LIGHT, BAG_RECT.size.x)
-	_button(REROLL_RECT, "REROLL 1g", run.gold >= Data.REROLL_COST)
-	_button(FIGHT_RECT, "FIGHT!", not run.team.is_empty())
+		draw_texture_rect(_tex[run.bag], Rect2(BAG_RECT.position + Vector2(4, 13), Vector2(32, 32)), false)
+		_text(BAG_RECT.position + Vector2(0, 53), "equip ->", Palette.YELLOW, BAG_RECT.size.x)
+	_button(REROLL_RECT, "REROLL  1", run.gold >= Data.REROLL_COST, Palette.TEAL)
+	_button(FIGHT_RECT, "FIGHT!", not run.team.is_empty(), Palette.RED)
 
 
-func _draw_choice(i: int, n: int, sprite: String, title: String, sub: String) -> void:
+func _draw_choice(i: int, n: int, sprite: String, title: String, sub: String, sub_col: Color) -> void:
 	var r := _choice_rect(i, n)
-	draw_rect(r, Palette.DARK)
-	draw_rect(r, Palette.LIGHT, false)
-	draw_texture_rect(_tex[sprite], Rect2(r.position + Vector2(r.size.x / 2 - 16, 10), Vector2(32, 32)), false)
-	_text(r.position + Vector2(0, 58), title, Palette.WHITE, r.size.x)
-	draw_multiline_string(ThemeDB.fallback_font, r.position + Vector2(4, 72), sub, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8, FONT_SIZE, -1, Palette.LIGHT)
+	_panel(r, Color(Palette.DARK, 0.92), Palette.LIGHT)
+	draw_rect(Rect2(r.position.x + 22, r.position.y + 60, 48, 3), Color(0, 0, 0, 0.35))
+	draw_texture_rect(_tex[sprite], Rect2(r.position + Vector2(r.size.x / 2 - 24, 12), Vector2(48, 48)), false)
+	_shadow_text(r.position + Vector2(0, 76), title, Palette.WHITE, r.size.x)
+	_font_multiline(r.position + Vector2(4, 88), sub, sub_col, r.size.x - 8)
 
 
-func _button(r: Rect2, label: String, enabled: bool) -> void:
-	draw_rect(r, Palette.TEAL if enabled else Palette.DARK)
-	draw_rect(r, Palette.LIGHT if enabled else Palette.MID, false)
-	_text(r.position + Vector2(0, r.size.y / 2 + 3), label, Palette.WHITE if enabled else Palette.MID, r.size.x)
+func _draw_result_banner() -> void:
+	var msg := "VICTORY!  +%d GOLD" % run.win_gold() if last_won else "DEFEAT  -1 HEART"
+	var col := Palette.YELLOW if last_won else Palette.RED
+	if run.victory:
+		msg = "ALL THREE STAGES CONQUERED!"
+	elif run.over:
+		msg = "YOUR WARBAND HAS FALLEN"
+	_panel(Rect2(40, 118, 240, 22), Palette.DARK, col)
+	_shadow_text(Vector2(40, 133), msg, col, 240)
+
+
+## A bevelled box: fill, a 1px border and a light top edge.
+func _panel(r: Rect2, fill: Color, border: Color = Palette.MID) -> void:
+	draw_rect(r, fill)
+	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, 1)), Color(1, 1, 1, 0.12))
+	draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 1), Color(0, 0, 0, 0.25))
+	draw_rect(r, border, false)
+
+
+func _button(r: Rect2, label: String, enabled: bool, col: Color) -> void:
+	_panel(r, col if enabled else Palette.BG, Palette.WHITE if enabled else Palette.DARK)
+	if enabled:
+		draw_rect(Rect2(r.position.x + 1, r.end.y - 4, r.size.x - 2, 3), Color(0, 0, 0, 0.3))
+	_shadow_text(r.position + Vector2(0, r.size.y / 2 + 3), label, Palette.WHITE if enabled else Palette.MID, r.size.x)
 
 
 func _text(pos: Vector2, s: String, col: Color, width: float, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> void:
-	draw_string(ThemeDB.fallback_font, pos, s, align, width, FONT_SIZE, col)
+	draw_string(_font, pos, s, align, width, FONT_SIZE, col)
+
+
+func _shadow_text(pos: Vector2, s: String, col: Color, width: float, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	draw_string(_font, pos + Vector2(1, 1), s, align, width, FONT_SIZE, Palette.BG)
+	draw_string(_font, pos, s, align, width, FONT_SIZE, col)
+
+
+func _font_multiline(pos: Vector2, s: String, col: Color, width: float) -> void:
+	draw_multiline_string(_font, pos, s, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, -1, col)
