@@ -15,7 +15,7 @@ This repo is one small game made from the studio template. Read `GAME.md` first:
 ## Pixel art rules
 - Base resolution 320x180, integer scaling, nearest filtering. Never change these.
 - Sprites are 16x16 (characters, items) or 8x8 (small props), PNG with transparency.
-- Use only colors from `scripts/palette.gd`.
+- Use only colors from `scripts/palette.gd` for anything drawn in code or made in this repo. Imported art packs (credited in `CREDITS.md`) keep their own colors.
 - Every asset not made in this repo gets a line in `CREDITS.md` with its source and license. No asset without a known license.
 
 ## Done means

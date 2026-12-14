@@ -20,7 +20,7 @@ Items marked **(guess)** are design guesses made without the person's input. Cha
 - **Win / lose / score:** score = fights won (max 9). Run ends at 0 hearts or after the stage 3 boss.
 - **Controls:** mouse or tap (shop needs choices, so not one button). Space/click skips the fight result.
 - **Screen:** 320x180. Top bar: stage, gold, hearts, relics. Middle: your team (left) vs enemies (right). Bottom: shop offers, bag, reroll, FIGHT.
-- **Art:** palette from `scripts/palette.gd`. All sprites drawn in-repo by `tools/make_sprites.py`: 8 units, 4 enemies, 3 bosses (16x16, bosses drawn at 2x), 6 items and 6 relics (16x16), coin and heart (8x8).
+- **Art:** sprites from the Pixel Art Atlas (CC0, `art_sources/atlas`), copied into `assets/sprites` by `tools/import_art.py`. Units and enemies drawn at 2x, bosses at 3x, on a tree line and stone floor backdrop. UI panels and text use `scripts/palette.gd`; the imported sprites keep their own colors.
 - **Sound:** none in the first version **(guess, cut for scope)**.
 - **Out of scope:** selling units, keyboard-only shop control, sound, saving a run in progress, more than one item per unit.
 - **Playtest bot:** picks a starter, buys units of one tag, buys and equips items on matching units, fights through the run, and picks relics. Checks: starter pick works, buying costs gold, a win pays gold, synergies and items change stats, a boss win gives a relic, the bot wins at least 4 fights, an idle player (never buys) loses the run, and two seeds give different runs.
