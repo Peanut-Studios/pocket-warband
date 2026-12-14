@@ -19,10 +19,10 @@ const ENEMY_X := 164.0
 const SLOT_STEP := 29.0
 const RESULT_TIME := 1.4
 const BATTLE_END_PAUSE := 0.6
-const CARD_W := 40.0
+const CARD_W := 42.0
 const CARD_H := 56.0
 const CARD_Y := 122.0
-const BAG_RECT := Rect2(182, CARD_Y, 40, CARD_H)
+const BAG_RECT := Rect2(181, CARD_Y, 42, CARD_H)
 const REROLL_RECT := Rect2(228, CARD_Y, 88, 24)
 const FIGHT_RECT := Rect2(228, 150, 88, 28)
 const TAG_COLORS := {"Knight": Palette.SKY, "Ranger": Palette.GREEN, "Beast": Palette.ORANGE, "Mage": Palette.RED}
@@ -50,7 +50,11 @@ var _font: Font = ThemeDB.fallback_font
 func _ready() -> void:
 	run = Run.new(rng_seed)
 	if ResourceLoader.exists(FONT_PATH):
-		_font = load(FONT_PATH)
+		var ff: FontFile = load(FONT_PATH)
+		ff.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		ff.hinting = TextServer.HINTING_NONE
+		ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		_font = ff
 	for f in DirAccess.get_files_at("res://assets/sprites"):
 		var file := f.trim_suffix(".import")
 		if file.ends_with(".png") and not _tex.has(file.get_basename()):
@@ -234,7 +238,7 @@ func _unit_rect(is_ally: bool, i: int) -> Rect2:
 
 
 func _card_rect(i: int) -> Rect2:
-	return Rect2(4 + 44 * i, CARD_Y, CARD_W, CARD_H)
+	return Rect2(3 + 44 * i, CARD_Y, CARD_W, CARD_H)
 
 
 func _relic_rect(i: int) -> Rect2:
@@ -281,12 +285,15 @@ func _draw() -> void:
 				_shadow_text(pos, txt, Palette.GREEN if txt.begins_with("+") or txt == "REVIVE" else Palette.WHITE, 16 * UNIT_SCALE)
 			if phase != Phase.BATTLE:
 				_draw_result_banner()
-	var hint := info
-	if hint == "" and phase == Phase.SHOP:
-		hint = "Hover for details. Click two of your units to swap them."
-	if hint != "" and phase != Phase.BATTLE:
-		var y := 160.0 if phase == Phase.STARTER or phase == Phase.RELIC else 119.0
-		_text(Vector2(4, y), hint, Palette.LIGHT if info != "" else Palette.MID, 312, HORIZONTAL_ALIGNMENT_LEFT)
+	if phase == Phase.BATTLE:
+		return
+	if info != "":
+		# Tooltip: up to two lines on a dark strip above the shop.
+		var y := 154.0 if phase == Phase.STARTER or phase == Phase.RELIC else 101.0
+		_panel(Rect2(2, y, 316, 20), Color(Palette.BG, 0.92), Palette.MID)
+		draw_multiline_string(_font, Vector2(5, y + 8), info, HORIZONTAL_ALIGNMENT_LEFT, 310, FONT_SIZE, 2, Palette.WHITE)
+	elif phase == Phase.SHOP:
+		_text(Vector2(4, 119), "Hover for info. Click 2 units to swap.", Palette.MID, 312, HORIZONTAL_ALIGNMENT_LEFT)
 
 
 ## Night sky, a tree line and a stone floor the warbands stand on.
