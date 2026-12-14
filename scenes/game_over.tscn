@@ -51,5 +51,5 @@ offset_top = 140.0
 offset_right = 320.0
 offset_bottom = 152.0
 theme_override_font_sizes/font_size = 8
-text = "PRESS SPACE TO RETRY"
+text = "CLICK OR PRESS SPACE FOR A NEW RUN"
 horizontal_alignment = 1

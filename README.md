@@ -1,15 +1,20 @@
-# Godot game template
+# Pocket Warband
 
-Starting point for every game in the studio. One repo per game, made from this template.
+A pixel art auto battler roguelite: pick a starter, shop for units and items, watch your warband fight through three stages and their bosses. Design and scope: `GAME.md`.
 
-The sample game is a one-button runner: jump over blocks, one point per block.
+Made from the studio's Godot template.
 
 ## Commands
 ```bash
 tools/install_godot.sh   # Godot + web export templates (Linux), version from .godot-version
 tools/verify.sh          # import, automated playtest, web export to build/web
 tools/ship.sh            # butler push build/web to itch.io (needs BUTLER_API_KEY, ITCH_USER, ITCH_GAME)
+python3 tools/make_sprites.py   # redraw assets/sprites from the text maps (needs Pillow)
+godot --headless --path . --fixed-fps 60 -s tools/balance.gd -- 100   # bot plays 100 runs, prints win spread
+xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/screens.gd   # screenshots to build/screens
 ```
+
+Code: `scripts/data.gd` (all content), `scripts/run.gd` (run rules), `scripts/battle.gd` (auto battle), `scripts/game.gd` (screen and clicks), `tests/bot.gd` (playtest bot).
 
 ## New game
 1. Create the repo from this template (GitHub "Use this template", or `gh repo create <you>/<game> --private --template <you>/godot-game-template`).

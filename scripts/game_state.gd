@@ -4,6 +4,7 @@ extends Node
 const SAVE_PATH := "user://save.cfg"
 
 var last_score: int = 0
+var last_victory: bool = false
 var high_score: int = 0
 
 
@@ -28,8 +29,9 @@ func _register_inputs() -> void:
 	InputMap.action_add_event("action", touch)
 
 
-func record_score(score: int) -> void:
+func record_score(score: int, victory: bool = false) -> void:
 	last_score = score
+	last_victory = victory
 	if score > high_score:
 		high_score = score
 		_save()
