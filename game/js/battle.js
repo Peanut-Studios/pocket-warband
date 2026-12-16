@@ -7,7 +7,7 @@ export function makeFighter(src, id) {
   return {
     id, name: src.name, maxHp: src.hp, hp: src.hp, atk: src.atk, cd: src.cd, armor: src.armor || 0,
     ability: src.ability || '', ranged: src.ranged || '', lifesteal: 0, splashFull: false,
-    isBoss: false, level: 1, item: '', tag: src.tag || '',
+    isBoss: false, level: 1, item: '', tag: src.tag || '', facing: src.facing || 'front',
     timer: 0, attacks: 0,
   };
 }

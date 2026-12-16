@@ -13,15 +13,18 @@ export const TAG_INFO = {
 // ability: '' | 'splash' (also hits the 2nd enemy for half) | 'heal' (heals the
 // most hurt ally 2 on each attack) | 'quake' (every 3rd attack hits every enemy).
 // ranged: drawn with a projectile instead of a lunge.
+// facing: which way the sprite PNG looks: 'left', 'right' or 'front'. Check it by eye
+// when you add or swap a sprite.
+// The scene mirrors sprites so allies look right and enemies look left.
 export const UNITS = {
-  squire: { name: 'Squire', tag: 'Knight', hp: 14, atk: 3, cd: 1.0, armor: 0, ability: '' },
-  bulwark: { name: 'Bulwark', tag: 'Knight', hp: 22, atk: 2, cd: 1.3, armor: 1, ability: '' },
-  archer: { name: 'Archer', tag: 'Ranger', hp: 8, atk: 3, cd: 0.8, armor: 0, ability: '', ranged: 'arrow' },
-  scout: { name: 'Scout', tag: 'Ranger', hp: 9, atk: 2, cd: 0.6, armor: 0, ability: '', ranged: 'arrow' },
-  wolf: { name: 'Wolf', tag: 'Beast', hp: 12, atk: 3, cd: 0.9, armor: 0, ability: '' },
-  boar: { name: 'Boar', tag: 'Beast', hp: 18, atk: 4, cd: 1.4, armor: 0, ability: '' },
-  imp: { name: 'Imp', tag: 'Mage', hp: 7, atk: 4, cd: 1.2, armor: 0, ability: 'splash', ranged: 'fire' },
-  witch: { name: 'Witch', tag: 'Mage', hp: 8, atk: 2, cd: 1.0, armor: 0, ability: 'heal', ranged: 'hex' },
+  squire: { name: 'Squire', tag: 'Knight', hp: 14, atk: 3, cd: 1.0, armor: 0, ability: '', facing: 'left' },
+  bulwark: { name: 'Bulwark', tag: 'Knight', hp: 22, atk: 2, cd: 1.3, armor: 1, ability: '', facing: 'front' },
+  archer: { name: 'Archer', tag: 'Ranger', hp: 8, atk: 3, cd: 0.8, armor: 0, ability: '', ranged: 'arrow', facing: 'right' },
+  scout: { name: 'Scout', tag: 'Ranger', hp: 9, atk: 2, cd: 0.6, armor: 0, ability: '', ranged: 'arrow', facing: 'front' },
+  wolf: { name: 'Wolf', tag: 'Beast', hp: 12, atk: 3, cd: 0.9, armor: 0, ability: '', facing: 'left' },
+  boar: { name: 'Boar', tag: 'Beast', hp: 18, atk: 4, cd: 1.4, armor: 0, ability: '', facing: 'left' },
+  imp: { name: 'Imp', tag: 'Mage', hp: 7, atk: 4, cd: 1.2, armor: 0, ability: 'splash', ranged: 'fire', facing: 'left' },
+  witch: { name: 'Witch', tag: 'Mage', hp: 8, atk: 2, cd: 1.0, armor: 0, ability: 'heal', ranged: 'hex', facing: 'right' },
 };
 
 export const ABILITY_TEXT = {
@@ -31,17 +34,17 @@ export const ABILITY_TEXT = {
 };
 
 export const ENEMIES = {
-  slime: { name: 'Slime', hp: 10, atk: 2, cd: 1.0, armor: 0, ability: '' },
-  bat: { name: 'Bat', hp: 6, atk: 2, cd: 0.6, armor: 0, ability: '' },
-  goblin: { name: 'Goblin', hp: 9, atk: 3, cd: 0.9, armor: 0, ability: '' },
-  skeleton: { name: 'Skeleton', hp: 12, atk: 3, cd: 1.1, armor: 1, ability: '' },
+  slime: { name: 'Slime', hp: 10, atk: 2, cd: 1.0, armor: 0, ability: '', facing: 'front' },
+  bat: { name: 'Bat', hp: 6, atk: 2, cd: 0.6, armor: 0, ability: '', facing: 'front' },
+  goblin: { name: 'Goblin', hp: 9, atk: 3, cd: 0.9, armor: 0, ability: '', facing: 'front' },
+  skeleton: { name: 'Skeleton', hp: 12, atk: 3, cd: 1.1, armor: 1, ability: '', facing: 'front' },
 };
 
 // One boss per stage, with minions that stand in front of it.
 export const BOSSES = [
-  { id: 'boss_toad', name: 'Mossback Toad', hp: 90, atk: 5, cd: 1.2, armor: 0, ability: 'quake', minions: ['slime'] },
-  { id: 'boss_warden', name: 'Bone Warden', hp: 150, atk: 7, cd: 1.1, armor: 2, ability: '', minions: ['skeleton', 'skeleton'] },
-  { id: 'boss_king', name: 'Hollow King', hp: 200, atk: 9, cd: 1.0, armor: 1, ability: 'splash', ranged: 'hex', minions: ['goblin', 'bat', 'skeleton'] },
+  { id: 'boss_toad', name: 'Mossback Toad', hp: 90, atk: 5, cd: 1.2, armor: 0, ability: 'quake', minions: ['slime'], facing: 'front' },
+  { id: 'boss_warden', name: 'Bone Warden', hp: 150, atk: 7, cd: 1.1, armor: 2, ability: '', minions: ['skeleton', 'skeleton'], facing: 'front' },
+  { id: 'boss_king', name: 'Hollow King', hp: 200, atk: 9, cd: 1.0, armor: 1, ability: 'splash', ranged: 'hex', minions: ['goblin', 'bat', 'skeleton'], facing: 'front' },
 ];
 
 // The look of each stage's battlefield (canvas backdrop).
@@ -96,4 +99,17 @@ export function effectText(fx) {
   if (fx.splashFull) parts.push('full splash');
   if (fx.gold) parts.push(`+${fx.gold} gold per win`);
   return parts.join(', ');
+}
+
+// True when a sprite must be mirrored so it looks at the other side.
+// Allies stand on the left and look right; enemies stand on the right and look left.
+export function mustFlip(facing, ally) {
+  return ally ? facing === 'left' : facing === 'right';
+}
+
+// Which way a sprite ends up looking once drawn.
+export function drawnFacing(facing, ally) {
+  if (!facing || facing === 'front') return 'front';
+  if (!mustFlip(facing, ally)) return facing;
+  return facing === 'left' ? 'right' : 'left';
 }

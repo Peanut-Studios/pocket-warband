@@ -1,6 +1,6 @@
 // The battle canvas: a 320x180 pixel-art stage, scaled up by whole numbers.
 // It only draws. The game hands it line-ups (fighter objects) and battle events.
-import { STAGE_THEMES } from './data.js';
+import { STAGE_THEMES, mustFlip } from './data.js';
 import { makeRng } from './rng.js';
 
 export const W = 320;
@@ -253,11 +253,17 @@ export class Scene {
       c.fillRect(Math.round(a.x) - 2, y - 7 + k, 5, 2);
       c.fillRect(Math.round(a.x) - 1, y - 5 + k, 3, 2);
     }
-    c.drawImage(s.img, x, y, a.size, a.size);
+    const flip = mustFlip(a.f.facing, a.ally);
+    const alpha = c.globalAlpha;
+    c.save();
+    if (flip) { c.translate(x + a.size, y); c.scale(-1, 1); } else c.translate(x, y);
+    c.globalAlpha = alpha;
+    c.drawImage(s.img, 0, 0, a.size, a.size);
     if (a.flash > 0) {
       c.globalAlpha = a.flash;
-      c.drawImage(s.white, x, y, a.size, a.size);
+      c.drawImage(s.white, 0, 0, a.size, a.size);
     }
+    c.restore();
     c.globalAlpha = 1;
     if (a.f.isBoss && !a.dying) {
       c.fillStyle = '#ff5a5a';
