@@ -37,7 +37,25 @@ function render() {
 
 function showPreview() {
   scene.setTheme(game.run.stage - 1);
-  scene.setLineup(game.run.buildTeam(), game.run.buildEnemies());
+  game.preview = game.run.buildEnemies();
+  scene.setLineup(game.run.buildTeam(), game.preview);
+}
+
+// The boss on screen (shop preview or fight), for the DOM boss bar.
+function currentBoss() {
+  if (game.battle && ['battle', 'ending', 'result', 'wait', 'relic', 'over'].includes(game.phase)) {
+    return game.battle.enemy.find((f) => f.isBoss) || null;
+  }
+  if (game.phase === 'shop' || game.phase === 'title') {
+    const fromScene = typeof scene.boss === 'function' ? scene.boss() : null;
+    const f = fromScene && fromScene.f && fromScene.f.maxHp ? fromScene.f : fromScene;
+    return (f && f.isBoss ? f : null) || (game.preview || []).find((e) => e.isBoss) || null;
+  }
+  return null;
+}
+
+function sparkle(index, kind) {
+  if (typeof scene.sparkle === 'function' && index >= 0) scene.sparkle(index, kind);
 }
 
 function newRun() {
@@ -65,14 +83,18 @@ function buy(i) {
   const r = game.run;
   const o = r.shop[i];
   if (game.phase !== 'shop' || !r.buy(i)) return;
+  let spark = null;
   if (o.kind === 'unit') {
-    const u = r.team[r.findUnit(o.id)];
+    const at = r.findUnit(o.id);
+    const u = r.team[at];
     ui.toast(u.level > 1 ? `${UNITS[o.id].name} levels up to ${'★'.repeat(u.level)}` : `${UNITS[o.id].name} joins the warband`, 'good');
+    spark = [at, u.level > 1 ? 'level' : 'join'];
   } else {
     ui.toast(`${ITEMS[o.id].name} is in your bag. Click a unit to equip it.`, 'gold');
     game.selected = -1;
   }
   showPreview();
+  if (spark) sparkle(spark[0], spark[1]);
   render();
 }
 
@@ -85,9 +107,11 @@ function reroll() {
 function clickSlot(i) {
   const r = game.run;
   if (game.phase !== 'shop' || i >= r.team.length) return;
+  let equipped = false;
   if (r.bag) {
     const name = ITEMS[r.bag].name;
     r.equip(i);
+    equipped = true;
     ui.toast(`${UNITS[r.team[i].id].name} equips the ${name}`, 'good');
   } else if (game.selected < 0) {
     game.selected = i;
@@ -96,6 +120,7 @@ function clickSlot(i) {
     game.selected = -1;
   }
   showPreview();
+  if (equipped) sparkle(i, 'equip');
   render();
 }
 
@@ -107,10 +132,16 @@ function startFight() {
   const allies = r.buildTeam();
   const enemies = r.buildEnemies();
   game.battle = new Battle(allies, enemies, r.relics.includes('relic_feather'));
-  scene.setLineup(allies, enemies);
-  const boss = r.isBossRound() ? BOSSES[r.stage - 1].name : '';
-  ui.banner(boss ? 'BOSS FIGHT' : 'FIGHT!', boss ? 'lose' : '', boss || `Stage ${r.stage} · fight ${r.round}`);
-  log(boss ? `<span class="bad">${boss}</span> blocks the road!` : 'Steel meets steel...');
+  scene.setLineup(allies, enemies, { intro: true });
+  ui.clearWarn();
+  const bossDef = r.isBossRound() ? BOSSES[r.stage - 1] : null;
+  if (bossDef) {
+    ui.bossIntro(bossDef.id, r.stage);
+    ui.shake('stageWrap', 'shake');
+  } else {
+    ui.banner('FIGHT!', '', `Stage ${r.stage} · fight ${r.round}`);
+  }
+  log(bossDef ? `<span class="bad">${bossDef.name}</span> blocks the road!` : 'Steel meets steel...');
   render();
 }
 
@@ -126,6 +157,21 @@ function describe(events) {
     if (e.type === 'death') log(e.to.ally ? `<span class="bad">${name(e.to)} falls!</span>` : `<span class="good">${name(e.to)} is defeated!</span>`);
     else if (e.type === 'revive') log(`<span class="gold">The Phoenix Feather revives ${name(e.to)}!</span>`);
     else if (e.type === 'quake') log(`<span class="bad">${name(e.from)} slams the ground!</span>`);
+    else if (e.type === 'phase') {
+      const f = b.enemy[e.to.index];
+      const sp = f && f.special;
+      ui.banner('ENRAGED!', `huge enrage ${sp ? `k-${sp.kind}` : ''}`, sp ? sp.text : 'It attacks faster!');
+      ui.shake('stageWrap', 'shake');
+      log(`<span class="bad">${name(e.to)} is ENRAGED!</span> Phase 2: it attacks faster.`);
+    } else if (e.type === 'charge') {
+      ui.warn(e.name, e.kind, Math.max(0.6, (e.time || 1) / game.speed));
+      log(`<span class="bad">${name(e.from)} gathers power...</span> <span class="gold">${e.name}</span> incoming!`);
+    } else if (e.type === 'special') {
+      ui.clearWarn();
+      ui.banner(`${e.name}!`, `huge k-${e.kind}`, 'It hits your whole warband');
+      ui.shake('stagePanel', 'bigshake');
+      log(`<span class="bad">${e.name}!</span> ${name(e.from)} hits your whole warband.`);
+    }
   }
 }
 
@@ -136,6 +182,8 @@ function finishBattle() {
   const wasBoss = r.isBossRound();
   game.history[fightNumber()] = won ? 'won' : 'lost';
   const timedOut = !won && game.battle.ally.some((f) => f.hp > 0);
+  ui.clearWarn();
+  if (won && typeof scene.coinShower === 'function') scene.coinShower(wasBoss ? 60 : 24);
   ui.banner(won ? 'VICTORY' : 'DEFEAT', won ? 'win' : 'lose', won ? `+${gold} gold` : `${timedOut ? 'Out of time. ' : ''}-1 heart · +${gold} gold`);
   log(won ? `<span class="good">Victory!</span> <span class="gold">+${gold} gold</span>` : `<span class="bad">Defeat.</span> You lose a heart.`);
   const bossName = BOSSES[r.stage - 1].name;
@@ -219,6 +267,8 @@ function frame(now) {
   }
   scene.update(dt * (game.phase === 'battle' ? Math.min(game.speed, 2) : 1));
   scene.draw();
+  ui.renderBossBar(currentBoss(), dt);
+  ui.tickWarn(dt);
   requestAnimationFrame(frame);
 }
 

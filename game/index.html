@@ -25,11 +25,18 @@
 
   <main class="layout">
     <section class="col-left">
-      <div class="panel stage-panel">
+      <div class="panel stage-panel" id="stagePanel">
         <div class="stage-wrap" id="stageWrap">
           <canvas id="scene" width="320" height="180"></canvas>
-          <div class="banner" id="banner"></div>
           <div class="floaters" id="floaters"></div>
+          <div class="bossbar" id="bossBar">
+            <div class="bb-top"><span class="bb-skull">☠</span><span class="bb-name" id="bbName"></span><span class="bb-phase" id="bbPhase">PHASE 1</span></div>
+            <div class="bb-track"><div class="bb-chip" id="bbChip"></div><div class="bb-fill" id="bbFill"></div><div class="bb-tick"><span>II</span></div></div>
+            <div class="bb-special" id="bbSpecial"></div>
+          </div>
+          <div class="warn" id="warn"></div>
+          <div class="banner" id="banner"></div>
+          <div class="bossintro" id="bossIntro"></div>
           <div class="scout-tag" id="scoutTag"></div>
           <div class="speed" id="speedBox">
             <button class="btn small" id="speedBtn" data-tip="Battle speed">1x</button>

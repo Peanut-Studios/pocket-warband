@@ -4,7 +4,7 @@
 // never delete checks to make it pass.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { UNITS, ENEMIES, BOSSES, RULES, drawnFacing } from '../game/js/data.js';
+import { UNITS, ENEMIES, BOSSES, RULES, PHASE2, drawnFacing } from '../game/js/data.js';
 import { Run } from '../game/js/run.js';
 import { Battle, TIME_LIMIT } from '../game/js/battle.js';
 import { Bot } from '../game/js/bot.js';
@@ -101,7 +101,7 @@ function checkRules() {
   const ph = new Run(SEED);
   ph.team = [{ id: 'archer', level: 1, item: '' }];
   const ally = ph.buildTeam();
-  const foe = [{ ...ally[0], id: 'goblin', name: 'Goblin', hp: 200, maxHp: 200, atk: 50, cd: 0.5, timer: 0 }];
+  const foe = [{ ...ally[0], id: 'brute', name: 'Gorehorn', hp: 200, maxHp: 200, atk: 50, cd: 0.5, timer: 0 }];
   const fight = new Battle(ally, foe, true);
   let revived = false;
   while (fight.result === 0) { fight.step(STEP); if (fight.events.some((e) => e.type === 'revive')) revived = true; }
@@ -111,6 +111,15 @@ function checkRules() {
 // Every fighter looks at the other side once drawn: allies right, enemies left.
 function checkFacing() {
   const ok = (f) => ['left', 'right', 'front'].includes(f);
+  // Strict: side views only. A front-facing sprite never reads as facing the enemy.
+  const notSide = [...Object.entries(UNITS), ...Object.entries(ENEMIES), ...BOSSES.map((b) => [b.id, b])]
+    .filter(([, d]) => d.facing !== 'left' && d.facing !== 'right').map(([id]) => id);
+  check(notSide.length === 0, `every unit, enemy and boss is a side view ('left' or 'right')${notSide.length ? ` (not: ${notSide.join(', ')})` : ''}`);
+  const allyWrong = Object.keys(UNITS).filter((id) => drawnFacing(UNITS[id].facing, true) !== 'right');
+  check(allyWrong.length === 0, `every ally is drawn looking right, at the enemy${allyWrong.length ? ` (not: ${allyWrong.join(', ')})` : ''}`);
+  const foeWrong = [...Object.entries(ENEMIES), ...BOSSES.map((b) => [b.id, b])]
+    .filter(([, d]) => drawnFacing(d.facing, false) !== 'left').map(([id]) => id);
+  check(foeWrong.length === 0, `every enemy and boss is drawn looking left, at your warband${foeWrong.length ? ` (not: ${foeWrong.join(', ')})` : ''}`);
   const undeclared = [...Object.entries(UNITS), ...Object.entries(ENEMIES), ...BOSSES.map((b) => [b.id, b])]
     .filter(([, d]) => !ok(d.facing)).map(([id]) => id);
   check(undeclared.length === 0, `every sprite declares its facing${undeclared.length ? ` (missing: ${undeclared.join(', ')})` : ''}`);
@@ -136,8 +145,91 @@ function checkFacing() {
   check(stale.length === 0, `facing was checked by eye for every current sprite${stale.length ? ` (look again at: ${stale.join(', ')}, then update tests/facing_reviewed.json)` : ''}`);
 }
 
+// A strong late-game warband, used to fight each boss.
+const STRONG_TEAM = [
+  { id: 'bulwark', level: 3, item: 'item_shield' },
+  { id: 'squire', level: 3, item: 'item_sword' },
+  { id: 'wolf', level: 3, item: 'item_collar' },
+  { id: 'archer', level: 3, item: 'item_bow' },
+  { id: 'witch', level: 3, item: 'item_staff' },
+];
+
+// Fights one stage's boss (with its minions) and checks the phase-2 rules on every step.
+// hpMult makes the boss tankier so the fight runs long enough to see specials.
+function bossFight(stage, team, hpMult = 1, allyHpMult = 1, startFrac = 1) {
+  const r = new Run(SEED);
+  r.team = team.map((u) => ({ ...u }));
+  r.stage = stage; r.round = RULES.roundsPerStage; r.nextEnemies = r.scoutEnemies();
+  const allies = r.buildTeam();
+  for (const f of allies) { f.maxHp *= allyHpMult; f.hp = f.maxHp; }
+  const enemies = r.buildEnemies();
+  const bossIdx = enemies.findIndex((f) => f.isBoss);
+  const boss = enemies[bossIdx];
+  boss.maxHp = Math.round(boss.maxHp * hpMult); boss.hp = Math.round(boss.maxHp * startFrac);
+  const fight = new Battle(allies, enemies, false);
+  const cd1 = boss.cd;
+  const out = { name: boss.name, phases: 0, phaseOk: true, cdOk: true, earlyPhase: false, specials: 0, charges: 0,
+    unannounced: 0, missed: 0, specialInPhase1: 0, quakeInPhase1: 0, result: 0 };
+  let charged = false;
+  const isBoss = (ref) => ref && !ref.ally && ref.index === bossIdx;
+  while (fight.result === 0) {
+    const alive = new Set(allies.map((f, i) => (f.hp > 0 ? i : -1)).filter((i) => i >= 0));
+    const phaseBefore = boss.phase;
+    fight.step(STEP);
+    const ev = fight.events;
+    for (let k = 0; k < ev.length; k++) {
+      const e = ev[k];
+      if (e.type === 'death' && e.to.ally) alive.delete(e.to.index);
+      if (e.type === 'phase' && isBoss(e.to)) {
+        out.phases += 1;
+        if (boss.hp > boss.maxHp * PHASE2.at) out.phaseOk = false;
+        if (Math.abs(boss.cd - cd1 * PHASE2.cdMult) > 1e-9) out.cdOk = false;
+      }
+      if (e.type === 'quake' && isBoss(e.from) && phaseBefore === 1 && out.phases === 0) out.quakeInPhase1 += 1;
+      if (e.type === 'charge' && isBoss(e.from)) { out.charges += 1; charged = true; }
+      if (e.type === 'special' && isBoss(e.from)) {
+        out.specials += 1;
+        if (out.phases === 0) out.specialInPhase1 += 1;
+        if (!charged) out.unannounced += 1;
+        charged = false;
+        const expected = new Set(alive);
+        const hitSet = new Set();
+        for (let j = k + 1; j < ev.length && ['damage', 'death', 'revive', 'phase'].includes(ev[j].type); j++) {
+          if (ev[j].type === 'damage' && isBoss(ev[j].from) && ev[j].to.ally) hitSet.add(ev[j].to.index);
+        }
+        for (const i of expected) if (!hitSet.has(i)) out.missed += 1;
+      }
+    }
+    // Still in phase 1 and alive: HP must be above the threshold.
+    if (boss.phase === 1 && boss.hp > 0 && boss.hp <= boss.maxHp * PHASE2.at) out.earlyPhase = true;
+  }
+  out.result = fight.result;
+  return out;
+}
+
+function checkBosses() {
+  for (let stage = 1; stage <= RULES.stages; stage++) {
+    // A real fight with real stats, then a long one (boss x8 HP starting just above half,
+    // allies x10 HP) so the boss enrages early and fires several specials.
+    for (const hpMult of [1, 8]) {
+      const b = bossFight(stage, STRONG_TEAM, hpMult, hpMult > 1 ? 10 : 1, hpMult > 1 ? 0.55 : 1);
+      const tag = `${b.name}${hpMult > 1 ? ' (long fight)' : ''}`;
+      console.log(`boss: ${tag} result=${b.result} phase2=${b.phases} charges=${b.charges} specials=${b.specials} quakes(p1)=${b.quakeInPhase1}`);
+      check(b.phases === 1 && b.phaseOk && !b.earlyPhase, `${tag} enters phase 2 exactly once, only at or below half HP`);
+      check(b.cdOk, `${tag} attacks faster in phase 2 (interval x${PHASE2.cdMult})`);
+      check(b.specialInPhase1 === 0, `${tag} never uses its special in phase 1`);
+      check(b.unannounced === 0, `${tag}: every special is telegraphed by a charge first`);
+      check(b.missed === 0, `${tag}: every special hits every ally alive when it fires`);
+      if (hpMult > 1) check(b.specials >= 2, `${tag} fires its special at least twice in a long fight (${b.specials})`);
+    }
+  }
+  // The toad's quake is its phase-1 attack.
+  const toad = bossFight(1, STRONG_TEAM.slice(0, 2).map((u) => ({ ...u, level: 1, item: '' })), 2);
+  check(toad.quakeInPhase1 >= 1, `Mossback Toad quakes in phase 1 (${toad.quakeInPhase1})`);
+}
+
 // Plays one whole run with the bot. Battles run at 60 steps per second like the game.
-function playRun(seed, bot) {
+function playRun(seed, bot, stats = null) {
   const run = new Run(seed);
   let battles = 0;
   let battleTime = 0;
@@ -146,7 +238,18 @@ function playRun(seed, bot) {
   for (let guard = 0; guard < 5000 && !run.over; guard++) {
     if (phase === 'battle') {
       const fight = new Battle(run.buildTeam(), run.buildEnemies(), run.relics.includes('relic_feather'));
-      while (fight.result === 0) fight.step(STEP);
+      let sawPhase = false; let sawSpecial = false;
+      while (fight.result === 0) {
+        fight.step(STEP);
+        for (const e of fight.events) { if (e.type === 'phase') sawPhase = true; if (e.type === 'special') sawSpecial = true; }
+      }
+      if (stats && run.isBossRound()) {
+        stats.bossFights += 1;
+        if (sawPhase) stats.phase2 += 1;
+        if (sawSpecial) stats.special += 1;
+        if (fight.result === 1) stats.bossWins += 1;
+      }
+      if (stats) { stats.fights += 1; stats.time += fight.elapsed; }
       battles += 1;
       battleTime += fight.elapsed;
       phase = run.finishFight(fight.result === 1) ? 'relic' : 'shop';
@@ -183,21 +286,32 @@ function idlePlayerLoses() {
   check(run.over && !run.victory && run.hearts <= 0, `idle player loses the run (${run.wins} wins)`);
 }
 
-// Balance report over many seeds. Not a pass/fail check except for sanity bounds.
+// Balance over many seeded runs. The bounds are real checks: retune data.js when they fail.
 function balance(n = 200) {
   let victories = 0; let wins = 0; let stage3 = 0;
+  const stats = { bossFights: 0, phase2: 0, special: 0, bossWins: 0, fights: 0, time: 0 };
   for (let s = 1; s <= n; s++) {
-    const { run } = playRun(s * 7919, new Bot());
+    const { run } = playRun(s * 7919, new Bot(), stats);
     if (run.victory) victories += 1;
     if (run.stage === 3) stage3 += 1;
     wins += run.wins;
   }
-  console.log(`balance: ${n} bot runs, victory ${Math.round((victories / n) * 100)}%, reached stage 3 ${Math.round((stage3 / n) * 100)}%, avg wins ${(wins / n).toFixed(1)}`);
+  const pct = (a, b) => Math.round((a / Math.max(1, b)) * 100);
+  const victory = pct(victories, n); const reached = pct(stage3, n);
+  const avg = stats.time / Math.max(1, stats.fights);
+  console.log(`balance: ${n} bot runs, victory ${victory}%, reached stage 3 ${reached}%, avg wins ${(wins / n).toFixed(1)}, avg fight ${avg.toFixed(1)} s`);
+  console.log(`bosses: ${stats.bossFights} boss fights, phase 2 in ${pct(stats.phase2, stats.bossFights)}%, a special in ${pct(stats.special, stats.bossFights)}%, boss won by bot ${pct(stats.bossWins, stats.bossFights)}%`);
   check(victories > 0 && victories < n, 'the bot can win a run, but not every run');
+  check(victory >= 25 && victory <= 40, `bot victory rate is 25-40% (${victory}%)`);
+  check(reached >= 60 && reached <= 80, `bot reaches stage 3 in 60-80% of runs (${reached}%)`);
+  check(avg > 3 && avg < TIME_LIMIT, `fights over all runs average 3-30 s (${avg.toFixed(1)} s)`);
+  check(pct(stats.phase2, stats.bossFights) >= 60, `most boss fights reach phase 2 (${pct(stats.phase2, stats.bossFights)}%)`);
+  check(pct(stats.special, stats.bossFights) >= 50, `most boss fights see at least one special (${pct(stats.special, stats.bossFights)}%)`);
 }
 
 checkRules();
 checkFacing();
+checkBosses();
 botPlaysARun();
 idlePlayerLoses();
 balance();

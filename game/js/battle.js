@@ -1,5 +1,6 @@
 // Automatic fight between two lines of fighters. Index 0 is the front.
 // Call step(dt) until result !== 0. Pure logic: the scene reads `events`.
+import { PHASE2 } from './data.js';
 
 export const TIME_LIMIT = 30;
 
@@ -8,6 +9,7 @@ export function makeFighter(src, id) {
     id, name: src.name, maxHp: src.hp, hp: src.hp, atk: src.atk, cd: src.cd, armor: src.armor || 0,
     ability: src.ability || '', ranged: src.ranged || '', lifesteal: 0, splashFull: false,
     isBoss: false, level: 1, item: '', tag: src.tag || '', facing: src.facing || 'front',
+    special: src.special || null, phase: 1,
     timer: 0, attacks: 0,
   };
 }
@@ -55,7 +57,13 @@ export class Battle {
     f.attacks += 1;
     const from = { ally: isAlly, index: side.indexOf(f) };
     let dealt = 0;
-    if (f.ability === 'quake' && f.attacks % 3 === 0) {
+    const sp = f.phase === 2 ? f.special : null;
+    if (sp && f.attacks % sp.every === 0) {
+      // Phase 2 special: telegraphed one attack earlier, hits every living foe.
+      this.events.push({ type: 'special', from, name: sp.name, kind: sp.kind });
+      const dmg = Math.max(1, Math.round(f.atk * sp.mult));
+      for (const t of targets) dealt += this.hit(f, t, dmg, foes, !isAlly, from);
+    } else if (f.ability === 'quake' && f.attacks % 3 === 0) {
       this.events.push({ type: 'quake', from });
       for (const t of targets) dealt += this.hit(f, t, f.atk, foes, !isAlly, from);
     } else {
@@ -66,6 +74,7 @@ export class Battle {
         dealt += this.hit(f, targets[1], splash, foes, !isAlly, from);
       }
     }
+    if (sp && f.attacks % sp.every === sp.every - 1) this.events.push({ type: 'charge', from, name: sp.name, kind: sp.kind, time: f.cd });
     if (f.lifesteal > 0 && dealt > 0 && f.hp < f.maxHp) {
       f.hp = Math.min(f.maxHp, f.hp + f.lifesteal);
       this.events.push({ type: 'heal', to: from, amount: f.lifesteal });
@@ -87,6 +96,12 @@ export class Battle {
     t.hp = Math.max(0, t.hp - dealt);
     const to = { ally: targetIsAlly, index: line.indexOf(t) };
     this.events.push({ type: 'damage', from, to, amount: dealt, boss: f.isBoss });
+    if (t.isBoss && t.phase === 1 && t.hp > 0 && t.hp <= t.maxHp * PHASE2.at) {
+      t.phase = 2;
+      t.cd *= PHASE2.cdMult;
+      t.attacks = 0; // the first special comes after a short wind-up
+      this.events.push({ type: 'phase', to });
+    }
     if (!alive(t)) {
       if (targetIsAlly && this.allyRevive) {
         this.allyRevive = false;

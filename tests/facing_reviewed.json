@@ -1,18 +1,18 @@
 {
-  "_note": "Sprites whose facing in game/js/data.js was checked by eye in battle screenshots. Swapping a sprite changes its hash: look at it again, fix its facing, then update the hash here.",
+  "_note": "Sprites whose facing in game/js/data.js was checked by eye in zoomed screenshots. Swapping a sprite changes its hash: look at it again, fix its facing, then update the hash here.",
   "squire": "650f2d693db5",
   "bulwark": "49bdd65f604e",
   "archer": "865837eb4b65",
-  "scout": "6198d176f688",
+  "scout": "8325ed36ae88",
   "wolf": "e4aab4727cf0",
   "boar": "d3790c5ffa90",
   "imp": "19c70bd9d216",
   "witch": "cdfc9e6832e4",
-  "slime": "0219469215bc",
-  "bat": "e5aaf27a4925",
-  "goblin": "c5deee757fdf",
-  "skeleton": "d577895df0ad",
-  "boss_toad": "f3079a3fc1ac",
-  "boss_warden": "ed838f69b824",
-  "boss_king": "2bb2a9571ca8"
+  "slime": "b41cd28ffccd",
+  "shade": "6122b1d829f9",
+  "brute": "8cc3cc98fc38",
+  "skeleton": "2c25cd4794af",
+  "boss_toad": "3010d20a89bb",
+  "boss_warden": "d781ca5ac313",
+  "boss_wyrm": "027ca15a369c"
 }
