@@ -16,6 +16,7 @@ This repo is one small game made from the studio's web template. Read `GAME.md` 
 - The interface is crisp HTML and CSS at full resolution: Press Start 2P for headings and buttons, VT323 for body text, dark panels with 2px borders, inset-shadow buttons, toasts, tooltips, modals, small animations.
 - Only the play area is pixel art: a 320x180 canvas scaled by whole numbers with `image-rendering: pixelated`. Sprites are 16x16 drawn at 2x (bosses 4x).
 - Colors: the `:root` variables in `style.css`, plus each stage theme in `data.js`. Imported art packs keep their own colors.
+- Every character faces what it fights: each sprite's `facing` in `data.js` says which way its PNG looks, and the game mirrors it. Atlas sprites face random ways and are easy to misread (a plume trails behind a knight; a face beats a bow). After adding or swapping a sprite, look at a battle screenshot and the cover, then update `tests/facing_reviewed.json`.
 - Every asset not made in this repo gets a line in `CREDITS.md` with its source and license. No asset without a known license.
 
 ## Done means

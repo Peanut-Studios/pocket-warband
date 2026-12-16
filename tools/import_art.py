@@ -18,7 +18,7 @@ PICKS = {
     # player units
     "squire": ("knight", 1),
     "bulwark": ("knight", 8),
-    "archer": ("archer", 0),
+    "archer": ("archer", 6),  # running and aiming right: reads clearly as facing right
     "scout": ("ranger", 1),
     "wolf": ("wolf", 2),
     "boar": ("boar", 0),
