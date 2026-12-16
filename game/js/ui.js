@@ -1,8 +1,10 @@
 // DOM rendering for everything around the canvas. Reads the game, never changes it.
-import { TAGS, TAG_INFO, UNITS, ITEMS, RELICS, BOSSES, ENEMIES, RULES, ABILITY_TEXT, STAGE_THEMES, effectText } from './data.js';
+import { mustFlip, TAGS, TAG_INFO, UNITS, ITEMS, RELICS, BOSSES, ENEMIES, RULES, ABILITY_TEXT, STAGE_THEMES, effectText } from './data.js';
 
 export const $ = (id) => document.getElementById(id);
 const spr = (id, cls = 'px') => `<img src="assets/sprites/${id}.png" class="${cls}" alt="">`;
+// A player unit, mirrored where needed so it looks right, like on the battlefield.
+const uspr = (id, cls = 'px') => spr(id, `${cls}${mustFlip(UNITS[id].facing, true) ? ' flip' : ''}`);
 export const esc = (h) => h.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const coin = '<img src="assets/sprites/coin.png" class="px coin-s" alt="">';
 
@@ -83,7 +85,7 @@ export function renderTeam(g) {
     const cls = [g.selected === i ? 'sel' : '', !busy && (r.bag || (g.selected >= 0 && g.selected !== i)) ? 'target' : ''].join(' ');
     html += `<div class="slot ${cls}" data-slot="${i}" data-tip="${esc(unitTip(u.id, f))}">
       <span class="pos">${i === 0 ? 'FRONT' : `#${i + 1}`}</span><span class="lvl">${'★'.repeat(u.level)}</span>
-      ${spr(u.id, 'px spr')}<span class="nm tag-${d.tag}">${d.name}</span>
+      ${uspr(u.id, 'px spr')}<span class="nm tag-${d.tag}">${d.name}</span>
       <span class="st">♥<i>${f.maxHp}</i> ⚔<i>${f.atk}</i>${f.armor ? ` ⛨<i>${f.armor}</i>` : ''}</span>${itm}</div>`;
   }
   $('team').innerHTML = html;
@@ -113,7 +115,7 @@ export function renderShop(g) {
     const owned = o.kind === 'unit' && !o.sold && r.findUnit(o.id) >= 0 && block !== 'Max level';
     const label = o.sold ? 'SOLD' : block && block !== 'Need gold' ? block.toUpperCase() : `BUY ${coin}${cost}`;
     return `<div class="offer ${o.sold ? 'sold' : ''} ${owned ? 'owned' : ''} ${g.dealt ? 'new' : ''}" style="animation-delay:${i * 50}ms" data-tip="${esc(tip)}">
-      <div class="art">${spr(o.id)}</div><div><div class="nm">${nm}</div><div class="ds">${ds}</div></div>
+      <div class="art">${o.kind === 'unit' ? uspr(o.id) : spr(o.id)}</div><div><div class="nm">${nm}</div><div class="ds">${ds}</div></div>
       <button class="btn small ${block ? '' : 'good'} buy" data-buy="${i}" ${block || busy ? 'disabled' : ''}>${label}</button></div>`;
   }).join('');
   g.dealt = false;
@@ -176,7 +178,7 @@ export function modal(html) {
 export function closeModal() { $('modal').classList.remove('on'); }
 
 export function titleHtml(best) {
-  return `<div class="hero-row">${['squire', 'archer', 'wolf', 'imp', 'bulwark', 'scout', 'boar', 'witch'].map((id) => spr(id)).join('')}</div>
+  return `<div class="hero-row">${['squire', 'archer', 'wolf', 'imp', 'bulwark', 'scout', 'boar', 'witch'].map((id) => uspr(id)).join('')}</div>
     <h1>POCKET<br>WARBAND</h1>
     <p>Draft a tiny warband. Kit it out. Watch it fight.</p>
     <ul class="how">
@@ -193,7 +195,7 @@ export function titleHtml(best) {
 export function starterHtml(offer) {
   return `<h2>CHOOSE YOUR FIRST HERO</h2><p>Every run offers three different starters.</p><div class="row">${offer.map((id, i) => {
     const d = UNITS[id];
-    return `<div class="pick" data-starter="${i}">${spr(id)}<span class="nm tag-${d.tag}">${d.name}</span><span class="tagpill tag-${d.tag}">${d.tag.toUpperCase()}</span>
+    return `<div class="pick" data-starter="${i}">${uspr(id)}<span class="nm tag-${d.tag}">${d.name}</span><span class="tagpill tag-${d.tag}">${d.tag.toUpperCase()}</span>
       <div class="stats">♥<i>${d.hp}</i> ⚔<i>${d.atk}</i> ⏱<i>${(1 / d.cd).toFixed(1)}/s</i></div>
       <div class="ds">${d.ability ? ABILITY_TEXT[d.ability] : `${d.tag} bonus: ${TAG_INFO[d.tag].bonus}.`}</div></div>`;
   }).join('')}</div>`;
@@ -206,7 +208,7 @@ export function relicHtml(offer, bossName) {
 
 export function overHtml(r, best, newBest) {
   const win = r.victory;
-  return `<div class="hero-row">${r.team.map((u) => spr(u.id)).join('')}</div>
+  return `<div class="hero-row">${r.team.map((u) => uspr(u.id)).join('')}</div>
     <h1 style="color:${win ? 'var(--good)' : 'var(--bad)'}">${win ? 'VICTORY!' : 'DEFEAT'}</h1>
     <p>${win ? 'The Hollow King is no more. Your warband is the stuff of songs.' : `Your warband fell in stage ${r.stage}.`}</p>
     <div class="stats-grid"><div>FIGHTS WON<b>${r.wins}</b></div><div>STAGE<b>${r.stage} / ${RULES.stages}</b></div><div>${newBest ? 'NEW BEST!' : 'BEST'}<b>${best}</b></div></div>

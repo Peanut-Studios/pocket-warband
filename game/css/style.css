@@ -232,3 +232,6 @@ button { font: inherit; color: inherit; }
 @keyframes floatup { 0% { opacity: 0; transform: translate(-50%, -20%) scale(1.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -260%); } }
 .relic-row { margin: 0 0 16px !important; gap: 8px !important; }
 .relic-row img { width: 40px; height: 40px; padding: 4px; background: var(--panel2); border: 2px solid var(--line2); }
+.flip { transform: scaleX(-1); }
+.hero-row img.flip { animation-name: bobflip; }
+@keyframes bobflip { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-5px); } }

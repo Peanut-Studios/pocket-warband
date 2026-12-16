@@ -2,7 +2,7 @@
 // Rule checks on Run, then the bot plays whole runs with real battles.
 // Exit code 0 = pass, 1 = fail. Update the bot when the mechanic changes;
 // never delete checks to make it pass.
-import { UNITS, RULES } from '../game/js/data.js';
+import { UNITS, ENEMIES, BOSSES, RULES, drawnFacing } from '../game/js/data.js';
 import { Run } from '../game/js/run.js';
 import { Battle, TIME_LIMIT } from '../game/js/battle.js';
 import { Bot } from '../game/js/bot.js';
@@ -106,6 +106,27 @@ function checkRules() {
   check(revived && fight.result === -1, 'Phoenix Feather revives once, then the ally can fall');
 }
 
+// Every fighter looks at the other side once drawn: allies right, enemies left.
+function checkFacing() {
+  const ok = (f) => ['left', 'right', 'front'].includes(f);
+  const undeclared = [...Object.entries(UNITS), ...Object.entries(ENEMIES), ...BOSSES.map((b) => [b.id, b])]
+    .filter(([, d]) => !ok(d.facing)).map(([id]) => id);
+  check(undeclared.length === 0, `every sprite declares its facing${undeclared.length ? ` (missing: ${undeclared.join(', ')})` : ''}`);
+  const r = new Run(SEED);
+  r.team = Object.keys(UNITS).slice(0, RULES.teamMax).map((id) => ({ id, level: 1, item: '' }));
+  const allies = [...r.team.map((u) => u.id), ...Object.keys(UNITS)].map((id) => drawnFacing(UNITS[id].facing, true));
+  check(r.buildTeam().every((f) => drawnFacing(f.facing, true) !== 'left') && !allies.includes('left'), 'no ally looks away from the enemy');
+  const away = [];
+  for (let stage = 1; stage <= RULES.stages; stage++) {
+    for (let round = 1; round <= RULES.roundsPerStage; round++) {
+      r.stage = stage; r.round = round; r.nextEnemies = r.scoutEnemies();
+      for (const f of r.buildEnemies()) if (drawnFacing(f.facing, false) === 'right') away.push(f.id);
+    }
+  }
+  for (const id of Object.keys(ENEMIES)) if (drawnFacing(ENEMIES[id].facing, false) === 'right') away.push(id);
+  check(away.length === 0, `no enemy or boss looks away from your warband${away.length ? ` (${[...new Set(away)].join(', ')})` : ''}`);
+}
+
 // Plays one whole run with the bot. Battles run at 60 steps per second like the game.
 function playRun(seed, bot) {
   const run = new Run(seed);
@@ -167,6 +188,7 @@ function balance(n = 200) {
 }
 
 checkRules();
+checkFacing();
 botPlaysARun();
 idlePlayerLoses();
 balance();
