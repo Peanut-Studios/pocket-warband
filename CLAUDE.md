@@ -21,7 +21,8 @@ This repo is one small game made from the studio template. Read `GAME.md` first:
 ## Done means
 - `tools/verify.sh` passes: no script errors, the playtest passes, the web export builds.
 - The playtest bot still plays the real mechanic. When the mechanic changes, update the bot and keep (or add) checks. Never delete a check to get green.
-- Work on a branch and open a PR. `main` auto-ships to itch.io.
+- `itch/cover.png` (630x500) is up to date: run `tools/cover.gd` after art changes. itch.io has no cover API, so tell the person to upload it by hand.
+- Work on a `claude/*` branch and open a PR. It merges itself when CI passes (`automerge.yml`), and `main` auto-ships to itch.io. Never wait for the person to merge.
 
 ## Git
 - Small commits with plain messages. PR description: what changed, how it was verified (paste the playtest output).
