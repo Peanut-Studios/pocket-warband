@@ -18,7 +18,7 @@ export const TAG_INFO = {
 // The scene mirrors sprites so allies look right and enemies look left.
 export const UNITS = {
   squire: { name: 'Squire', tag: 'Knight', hp: 14, atk: 3, cd: 1.0, armor: 0, ability: '', facing: 'left' },
-  bulwark: { name: 'Bulwark', tag: 'Knight', hp: 22, atk: 2, cd: 1.3, armor: 1, ability: '', facing: 'front' },
+  bulwark: { name: 'Bulwark', tag: 'Knight', hp: 22, atk: 2, cd: 1.3, armor: 1, ability: '', facing: 'left' },
   archer: { name: 'Archer', tag: 'Ranger', hp: 8, atk: 3, cd: 0.8, armor: 0, ability: '', ranged: 'arrow', facing: 'right' },
   scout: { name: 'Scout', tag: 'Ranger', hp: 9, atk: 2, cd: 0.6, armor: 0, ability: '', ranged: 'arrow', facing: 'front' },
   wolf: { name: 'Wolf', tag: 'Beast', hp: 12, atk: 3, cd: 0.9, armor: 0, ability: '', facing: 'left' },

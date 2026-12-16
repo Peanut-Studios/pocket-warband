@@ -2,6 +2,8 @@
 // Rule checks on Run, then the bot plays whole runs with real battles.
 // Exit code 0 = pass, 1 = fail. Update the bot when the mechanic changes;
 // never delete checks to make it pass.
+import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { UNITS, ENEMIES, BOSSES, RULES, drawnFacing } from '../game/js/data.js';
 import { Run } from '../game/js/run.js';
 import { Battle, TIME_LIMIT } from '../game/js/battle.js';
@@ -125,6 +127,13 @@ function checkFacing() {
   }
   for (const id of Object.keys(ENEMIES)) if (drawnFacing(ENEMIES[id].facing, false) === 'right') away.push(id);
   check(away.length === 0, `no enemy or boss looks away from your warband${away.length ? ` (${[...new Set(away)].join(', ')})` : ''}`);
+  // The facing values are only as good as the eye check behind them: a swapped sprite must be looked at again.
+  const reviewed = JSON.parse(fs.readFileSync('tests/facing_reviewed.json', 'utf8'));
+  const stale = [...Object.keys(UNITS), ...Object.keys(ENEMIES), ...BOSSES.map((b) => b.id)].filter((id) => {
+    const sha = crypto.createHash('sha1').update(fs.readFileSync(`game/assets/sprites/${id}.png`)).digest('hex').slice(0, 12);
+    return reviewed[id] !== sha;
+  });
+  check(stale.length === 0, `facing was checked by eye for every current sprite${stale.length ? ` (look again at: ${stale.join(', ')}, then update tests/facing_reviewed.json)` : ''}`);
 }
 
 // Plays one whole run with the bot. Battles run at 60 steps per second like the game.
