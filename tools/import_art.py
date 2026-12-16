@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copies the chosen sprites from art_sources/ into assets/sprites/ under game names.
+"""Copies the chosen sprites from art_sources/ into game/assets/sprites/ under game names.
 
 Usage: python3 tools/import_art.py   (needs Pillow)
 Change a pick by editing PICKS: (folder under art_sources/atlas, index in sorted file list).
@@ -12,7 +12,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ATLAS = ROOT / "art_sources" / "atlas"
-OUT = ROOT / "assets" / "sprites"
+OUT = ROOT / "game" / "assets" / "sprites"
 
 PICKS = {
     # player units

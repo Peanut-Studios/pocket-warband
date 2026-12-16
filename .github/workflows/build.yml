@@ -18,22 +18,25 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Read Godot version
-        run: echo "GODOT_VERSION=$(cat .godot-version)" >> "$GITHUB_ENV"
-
-      - name: Cache Godot
-        uses: actions/cache@v4
+      - uses: actions/setup-node@v4
         with:
-          path: |
-            ~/.local/godot
-            ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}-web
+          node-version: 22
+          cache: npm
 
-      - name: Install Godot
-        run: tools/install_godot.sh
+      - name: Install Playwright
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
 
-      - name: Verify (import, playtest, web export)
-        run: GODOT="$HOME/.local/godot/godot" tools/verify.sh
+      - name: Verify (playtest, web build, browser smoke test)
+        run: tools/verify.sh
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: build/screens
 
       - name: Upload web build
         uses: actions/upload-artifact@v4
