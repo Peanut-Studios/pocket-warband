@@ -18,9 +18,10 @@ Items marked **(guess)** are design guesses made without the person's input. Cha
   - Each item has a favoured tag and is much stronger on it (for example Longbow on a Ranger, Fang Collar on a Beast).
   - Relics: War Drum, Iron Banner, Blood Moon, Twin Crown (tag bonuses count one extra unit), Gold Idol, Phoenix Feather.
 - **Win / lose / score:** score = fights won (max 9). Run ends at 0 hearts or after the stage 3 boss.
-- **Controls:** mouse or tap (shop needs choices, so not one button). Space/click skips the fight result.
-- **Screen:** 320x180. Top bar: stage, gold, hearts, relics. Middle: your team (left) vs enemies (right). Bottom: shop offers, bag, reroll, FIGHT.
-- **Art:** sprites from the Pixel Art Atlas (CC0, `art_sources/atlas`), copied into `assets/sprites` by `tools/import_art.py`. Units and enemies drawn at 2x, bosses at 3x, on a tree line and stone floor backdrop. UI panels and text use `scripts/palette.gd`; the imported sprites keep their own colors.
+- **Controls:** mouse or tap (shop needs choices, so not one button). Space starts a fight or skips it, R rerolls, Esc cancels a swap. Battle speed 1x/2x/4x and a skip button.
+- **Screen:** a web page in the Relic Road style. Top bar: stage and fight pips, gold, hearts, relics, wins. Left: the battle canvas (320x180 pixel art, scaled by whole numbers) with a scouting tag for the next fight, then your warband cards. Right: shop, bag, synergies, FIGHT. Modals for title, starter pick, relic pick and run end.
+- **Art:** sprites from the Pixel Art Atlas (CC0, `art_sources/atlas`), copied into `game/assets/sprites` by `tools/import_art.py`. Units and enemies drawn at 2x, bosses at 4x, on a procedural backdrop per stage (Mossy Vale sunset, Bone Crypt night, Ember Throne). Hit flashes, projectiles, particles, screen shake and floating damage numbers.
 - **Sound:** none in the first version **(guess, cut for scope)**.
 - **Out of scope:** selling units, keyboard-only shop control, sound, saving a run in progress, more than one item per unit.
-- **Playtest bot:** picks a starter, buys units of one tag, buys and equips items on matching units, fights through the run, and picks relics. Checks: starter pick works, buying costs gold, a win pays gold, synergies and items change stats, a boss win gives a relic, the bot wins at least 4 fights, an idle player (never buys) loses the run, and two seeds give different runs.
+- **Scouting:** the shop shows the next enemy line-up on the battlefield, so you can plan for it.
+- **Playtest bot:** picks a starter, buys units of one tag, buys and equips items on matching units, fights through the run, and picks relics. Checks: starter pick works, buying costs gold, a win pays gold, synergies and items change stats, a boss win gives a relic, the bot wins at least 4 fights, an idle player (never buys) loses the run, and two seeds give different runs. The browser smoke test lets the same bot play a whole run by clicking the real page.

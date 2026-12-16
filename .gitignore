@@ -1,4 +1,4 @@
-.godot/
 build/
+node_modules/
 *.tmp
 .DS_Store

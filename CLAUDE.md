@@ -1,27 +1,28 @@
 # Game repo rules
 
-This repo is one small game made from the studio template. Read `GAME.md` first: it is the design and the scope.
+This repo is one small game made from the studio's web template. Read `GAME.md` first: it is the design and the scope.
 
 ## Scope (jam rules)
 - One core mechanic, one screen, a 1 to 3 minute loop. Ship in 2 to 4 days.
 - Cut features before cutting polish. If it is not in `GAME.md`, it is out of scope.
 
-## Engine and layout
-- Godot 4 (version in `.godot-version`), GDScript with static types, Compatibility renderer (web).
-- `scenes/` scenes, `scripts/` code, `assets/sprites` and `assets/audio` art and sound, `tests/` the playtest, `tools/` scripts.
-- `scripts/game_state.gd` is an autoload: input actions, scores, saving. Add new input actions there, not in `project.godot`.
-- Keep scene files small and readable; build repeated nodes in code.
+## Stack and layout
+- Plain JavaScript ES modules, HTML and CSS. No bundler, no framework, no build step: `game/` is the web build.
+- `game/index.html` the page, `game/css/style.css` the interface, `game/js/` code, `game/assets/` sprites and fonts, `tests/` the playtest, `tools/` scripts.
+- Keep the rules pure and runnable in Node (`data.js`, `run.js`, `battle.js`: no DOM). Drawing lives in `scene.js`, the page in `ui.js`, wiring in `main.js`.
+- `window.__pw` exposes the game for the browser smoke test. Keep it working.
 
-## Pixel art rules
-- Base resolution 320x180, integer scaling, nearest filtering. Never change these.
-- Sprites are 16x16 (characters, items) or 8x8 (small props), PNG with transparency.
-- Use only colors from `scripts/palette.gd` for anything drawn in code or made in this repo. Imported art packs (credited in `CREDITS.md`) keep their own colors.
+## Look (the bar is the Relic Road artifact)
+- The interface is crisp HTML and CSS at full resolution: Press Start 2P for headings and buttons, VT323 for body text, dark panels with 2px borders, inset-shadow buttons, toasts, tooltips, modals, small animations.
+- Only the play area is pixel art: a 320x180 canvas scaled by whole numbers with `image-rendering: pixelated`. Sprites are 16x16 drawn at 2x (bosses 4x).
+- Colors: the `:root` variables in `style.css`, plus each stage theme in `data.js`. Imported art packs keep their own colors.
 - Every asset not made in this repo gets a line in `CREDITS.md` with its source and license. No asset without a known license.
 
 ## Done means
-- `tools/verify.sh` passes: no script errors, the playtest passes, the web export builds.
-- The playtest bot still plays the real mechanic. When the mechanic changes, update the bot and keep (or add) checks. Never delete a check to get green.
-- `itch/cover.png` (630x500) is up to date: run `tools/cover.gd` after art changes. itch.io has no cover API, so tell the person to upload it by hand.
+- `tools/verify.sh` passes: syntax check, the playtest (rules and bot runs), the web build (under 10 MB) and the browser smoke test, where the bot plays a whole run by clicking the real interface with no script errors.
+- Look at the screenshots in `build/screens/` before calling a visual change done.
+- The playtest bot (`game/js/bot.js`) still plays the real mechanic. When the mechanic changes, update the bot and keep (or add) checks. Never delete a check to get green.
+- `itch/cover.png` (630x500) is up to date: run `node tools/cover.mjs` after art changes. itch.io has no cover API, so tell the person to upload it by hand.
 - Work on a `claude/*` branch and open a PR. It merges itself when CI passes (`automerge.yml`), and `main` auto-ships to itch.io. Never wait for the person to merge.
 
 ## Git

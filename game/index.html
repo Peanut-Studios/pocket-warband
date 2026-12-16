@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Warband</title>
+<link rel="icon" href="assets/sprites/squire.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><img src="assets/sprites/squire.png" alt="" class="px brand-ico"><span>POCKET<br>WARBAND</span></div>
+    <div class="stagebox">
+      <div class="stage-name" id="stageName">Stage 1 · Mossy Vale</div>
+      <div class="pips" id="pips"></div>
+    </div>
+    <div class="chips">
+      <div class="chip gold" id="goldChip" data-tip="Gold. Units and items cost 3, a reroll costs 1."><img src="assets/sprites/coin.png" class="px" alt=""><b id="gold">10</b></div>
+      <div class="chip hearts" id="heartChip" data-tip="Hearts. Lose a fight and you lose one. At 0 the run ends."><span id="hearts"></span></div>
+      <div class="chip relics" id="relicChip"><span class="lbl">RELICS</span><span id="relics"></span></div>
+      <div class="chip wins" data-tip="Fights won this run (max 9)."><span class="lbl">WINS</span><b id="wins">0</b></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="col-left">
+      <div class="panel stage-panel">
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="scene" width="320" height="180"></canvas>
+          <div class="banner" id="banner"></div>
+          <div class="floaters" id="floaters"></div>
+          <div class="scout-tag" id="scoutTag"></div>
+          <div class="speed" id="speedBox">
+            <button class="btn small" id="speedBtn" data-tip="Battle speed">1x</button>
+            <button class="btn small" id="skipBtn">SKIP</button>
+          </div>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>YOUR WARBAND</span><span class="hint" id="teamHint">Click two units to swap places. The front unit is hit first.</span></div>
+        <div class="team" id="team"></div>
+      </div>
+    </section>
+
+    <section class="col-right">
+      <div class="panel shop-panel">
+        <div class="panel-h"><span>SHOP</span><button class="btn small" id="rerollBtn">REROLL <img src="assets/sprites/coin.png" class="px coin-s" alt="">1</button></div>
+        <div class="shop" id="shop"></div>
+        <div class="bag-row">
+          <div class="bag" id="bag" data-tip="Bought items wait here. Click a unit to equip."><span class="lbl">BAG</span><div class="bag-slot" id="bagSlot"></div><div class="bag-text" id="bagText">Empty</div></div>
+        </div>
+      </div>
+      <div class="panel syn-panel">
+        <div class="panel-h"><span>SYNERGIES</span><span class="hint">2 of a tag: bonus. 3+: double.</span></div>
+        <div class="syn" id="syn"></div>
+      </div>
+      <button class="btn gold fight" id="fightBtn">FIGHT!</button>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal"><div class="modal-card" id="modalCard"></div></div>
+<div class="tip" id="tip"></div>
+<div class="toasts" id="toasts"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
