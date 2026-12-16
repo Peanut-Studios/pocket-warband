@@ -6,9 +6,9 @@ const TAGS: Array[String] = ["Knight", "Ranger", "Beast", "Mage"]
 ## Tag bonus text, shown in the shop. Applied in Run.build_team().
 const TAG_BONUS := {
 	"Knight": "+1 armor",
-	"Ranger": "attack 20% faster",
-	"Beast": "+4 HP",
-	"Mage": "+1 attack",
+	"Ranger": "+20% speed",
+	"Beast": "+4 hp",
+	"Mage": "+1 atk",
 }
 
 ## hp, atk, cd (seconds between attacks), armor (damage taken -armor, min 1).

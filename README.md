@@ -9,7 +9,7 @@ Made from the studio's Godot template.
 tools/install_godot.sh   # Godot + web export templates (Linux), version from .godot-version
 tools/verify.sh          # import, automated playtest, web export to build/web
 tools/ship.sh            # butler push build/web to itch.io (needs BUTLER_API_KEY, ITCH_USER, ITCH_GAME)
-python3 tools/make_sprites.py   # redraw assets/sprites from the text maps (needs Pillow)
+python3 tools/import_art.py     # copy the picked sprites from art_sources/ into assets/sprites (needs Pillow)
 godot --headless --path . --fixed-fps 60 -s tools/balance.gd -- 100   # bot plays 100 runs, prints win spread
 xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/screens.gd   # screenshots to build/screens
 ```

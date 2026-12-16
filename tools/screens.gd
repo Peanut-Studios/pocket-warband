@@ -41,6 +41,9 @@ func _run() -> void:
 	]
 	run.bag = "item_collar"
 	await _shot("4_shop_late")
+	game.info = Data.item_text("item_coin")
+	await _shot("7_tooltip")
+	game.info = ""
 	run.bag = ""
 	game.start_fight()
 	for i in 200:
