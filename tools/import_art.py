@@ -3,7 +3,7 @@
 
 Usage: python3 tools/import_art.py   (needs Pillow)
 Change a pick by editing PICKS: (folder under art_sources/atlas, index in sorted file list).
-Enemies and bosses are mirrored so they face left. Writes a credits block to stdout.
+Sprites are copied as they are; the game mirrors them at draw time using `facing` in game/js/data.js.
 """
 import os
 from pathlib import Path
@@ -19,20 +19,20 @@ PICKS = {
     "squire": ("knight", 1),
     "bulwark": ("knight", 8),
     "archer": ("archer", 6),  # running and aiming right: reads clearly as facing right
-    "scout": ("ranger", 1),
+    "scout": ("ranger", 3),  # hooded, side profile
     "wolf": ("wolf", 2),
     "boar": ("boar", 0),
     "imp": ("imp", 0),
     "witch": ("witch", 4),
     # enemies
-    "slime": ("slime", 0),
-    "bat": ("bat", 0),
-    "goblin": ("goblin", 0),
-    "skeleton": ("skeleton", 1),
+    "slime": ("slime", 8),  # eyes to one side: reads as a side view
+    "shade": ("imp", 2),  # side-view shadow beast
+    "brute": ("imp", 8),  # side-view horned beast
+    "skeleton": ("skeleton", 4),  # crouched side view
     # bosses
-    "boss_toad": ("giant_toad", 1),
-    "boss_warden": ("skeleton_king", 2),
-    "boss_king": ("lich", 3),
+    "boss_toad": ("giant_toad", 7),  # toad on a mossy rock, side view
+    "boss_warden": ("skeleton_king", 1),  # pointing its blade, side view
+    "boss_wyrm": ("undead", 3),  # fire drake, side view
     # items
     "item_sword": ("sword", 0),
     "item_bow": ("bow", 3),
@@ -57,7 +57,7 @@ PICKS = {
     "grass": ("grass", 2),
 }
 
-FLIP = {"slime", "bat", "goblin", "skeleton", "boss_toad", "boss_warden", "boss_king"}
+FLIP: set[str] = set()  # mirroring happens in the game (data.js facing)
 
 
 def main() -> None:

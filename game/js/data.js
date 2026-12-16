@@ -13,14 +13,14 @@ export const TAG_INFO = {
 // ability: '' | 'splash' (also hits the 2nd enemy for half) | 'heal' (heals the
 // most hurt ally 2 on each attack) | 'quake' (every 3rd attack hits every enemy).
 // ranged: drawn with a projectile instead of a lunge.
-// facing: which way the sprite PNG looks: 'left', 'right' or 'front'. Check it by eye
-// when you add or swap a sprite.
+// facing: which way the sprite PNG looks, 'left' or 'right' (side views only: a
+// front-facing sprite never reads as facing the enemy). Check it by eye.
 // The scene mirrors sprites so allies look right and enemies look left.
 export const UNITS = {
   squire: { name: 'Squire', tag: 'Knight', hp: 14, atk: 3, cd: 1.0, armor: 0, ability: '', facing: 'left' },
   bulwark: { name: 'Bulwark', tag: 'Knight', hp: 22, atk: 2, cd: 1.3, armor: 1, ability: '', facing: 'left' },
   archer: { name: 'Archer', tag: 'Ranger', hp: 8, atk: 3, cd: 0.8, armor: 0, ability: '', ranged: 'arrow', facing: 'right' },
-  scout: { name: 'Scout', tag: 'Ranger', hp: 9, atk: 2, cd: 0.6, armor: 0, ability: '', ranged: 'arrow', facing: 'front' },
+  scout: { name: 'Scout', tag: 'Ranger', hp: 9, atk: 2, cd: 0.6, armor: 0, ability: '', ranged: 'arrow', facing: 'left' },
   wolf: { name: 'Wolf', tag: 'Beast', hp: 12, atk: 3, cd: 0.9, armor: 0, ability: '', facing: 'left' },
   boar: { name: 'Boar', tag: 'Beast', hp: 18, atk: 4, cd: 1.4, armor: 0, ability: '', facing: 'left' },
   imp: { name: 'Imp', tag: 'Mage', hp: 7, atk: 4, cd: 1.2, armor: 0, ability: 'splash', ranged: 'fire', facing: 'left' },
@@ -34,18 +34,25 @@ export const ABILITY_TEXT = {
 };
 
 export const ENEMIES = {
-  slime: { name: 'Slime', hp: 10, atk: 2, cd: 1.0, armor: 0, ability: '', facing: 'front' },
-  bat: { name: 'Bat', hp: 6, atk: 2, cd: 0.6, armor: 0, ability: '', facing: 'front' },
-  goblin: { name: 'Goblin', hp: 9, atk: 3, cd: 0.9, armor: 0, ability: '', facing: 'front' },
-  skeleton: { name: 'Skeleton', hp: 12, atk: 3, cd: 1.1, armor: 1, ability: '', facing: 'front' },
+  slime: { name: 'Slime', hp: 10, atk: 2, cd: 1.0, armor: 0, ability: '', facing: 'right' },
+  shade: { name: 'Shade', hp: 6, atk: 2, cd: 0.6, armor: 0, ability: '', facing: 'left' },
+  brute: { name: 'Gorehorn', hp: 9, atk: 3, cd: 0.9, armor: 0, ability: '', facing: 'left' },
+  skeleton: { name: 'Skeleton', hp: 12, atk: 3, cd: 1.1, armor: 1, ability: '', facing: 'left' },
 };
 
 // One boss per stage, with minions that stand in front of it.
+// Phase 2 starts at half HP: the boss attacks faster and every `special.every`-th
+// attack is a telegraphed screen-wide special that hits your whole warband.
 export const BOSSES = [
-  { id: 'boss_toad', name: 'Mossback Toad', hp: 90, atk: 5, cd: 1.2, armor: 0, ability: 'quake', minions: ['slime'], facing: 'front' },
-  { id: 'boss_warden', name: 'Bone Warden', hp: 150, atk: 7, cd: 1.1, armor: 2, ability: '', minions: ['skeleton', 'skeleton'], facing: 'front' },
-  { id: 'boss_king', name: 'Hollow King', hp: 200, atk: 9, cd: 1.0, armor: 1, ability: 'splash', ranged: 'hex', minions: ['goblin', 'bat', 'skeleton'], facing: 'front' },
+  { id: 'boss_toad', name: 'Mossback Toad', hp: 90, atk: 5, cd: 1.2, armor: 0, ability: 'quake', minions: ['slime'], facing: 'right',
+    special: { name: 'MUD TSUNAMI', every: 3, mult: 1.2, kind: 'mud', text: 'A wave of mud hits your whole warband.' } },
+  { id: 'boss_warden', name: 'Bone Warden', hp: 130, atk: 7, cd: 1.1, armor: 2, ability: '', minions: ['skeleton', 'skeleton'], facing: 'left',
+    special: { name: 'BONE STORM', every: 3, mult: 0.8, kind: 'bone', text: 'A storm of bones hits your whole warband.' } },
+  { id: 'boss_wyrm', name: 'Ember Wyrm', hp: 170, atk: 9, cd: 1.0, armor: 1, ability: 'splash', ranged: 'fire', minions: ['brute', 'shade', 'skeleton'], facing: 'left',
+    special: { name: 'INFERNO', every: 3, mult: 0.8, kind: 'fire', text: 'Rains fire on your whole warband.' } },
 ];
+
+export const PHASE2 = { at: 0.5, cdMult: 0.8 }; // boss enrages at half HP
 
 // The look of each stage's battlefield (canvas backdrop).
 export const STAGE_THEMES = [
@@ -109,7 +116,7 @@ export function mustFlip(facing, ally) {
 
 // Which way a sprite ends up looking once drawn.
 export function drawnFacing(facing, ally) {
-  if (!facing || facing === 'front') return 'front';
+  if (facing !== 'left' && facing !== 'right') return 'front';
   if (!mustFlip(facing, ally)) return facing;
   return facing === 'left' ? 'right' : 'left';
 }

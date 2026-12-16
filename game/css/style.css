@@ -76,7 +76,7 @@ button { font: inherit; color: inherit; }
 .banner.win { color: var(--good); } .banner.lose { color: var(--bad); }
 .banner small { display: block; font-size: 10px; margin-top: 14px; color: var(--text); }
 .floaters { position: absolute; inset: 0; pointer-events: none; }
-.scout-tag { position: absolute; right: 8px; top: 8px; font-family: var(--px); font-size: 8px; padding: 6px 8px; background: rgba(11,9,16,.78); border: 2px solid var(--line2); color: var(--text); }
+.scout-tag { position: absolute; right: 8px; bottom: 40px; font-family: var(--px); font-size: 8px; padding: 6px 8px; background: rgba(11,9,16,.78); border: 2px solid var(--line2); color: var(--text); }
 .scout-tag .boss { color: var(--bad); }
 .scout-tag:empty { display: none; }
 .speed { position: absolute; left: 8px; top: 8px; display: none; gap: 6px; }
@@ -235,3 +235,68 @@ button { font: inherit; color: inherit; }
 .flip { transform: scaleX(-1); }
 .hero-row img.flip { animation-name: bobflip; }
 @keyframes bobflip { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-5px); } }
+
+/* ---------- boss presentation ---------- */
+.k-mud { --k: #a8d05a; --k2: #6b4a1e; } .k-bone { --k: #efe6cf; --k2: #6a5a8a; } .k-fire { --k: #ff8a2a; --k2: #a3180a; }
+.bossbar {
+  position: absolute; top: 6px; left: 50%; width: min(62%, 560px); transform: translate(-50%, -140%); opacity: 0; pointer-events: none;
+  padding: 5px 8px 6px; background: linear-gradient(rgba(14,8,16,.92), rgba(14,8,16,.78)); border: 2px solid #000; outline: 2px solid #5a2030;
+  box-shadow: 0 4px 0 rgba(0,0,0,.45), 0 0 18px rgba(232,56,74,.18); transition: transform .35s cubic-bezier(.2,1.6,.4,1), opacity .2s;
+}
+.bossbar.on { transform: translate(-50%, 0); opacity: 1; }
+.bb-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.bb-skull { color: var(--bad); font-size: 16px; line-height: 1; text-shadow: 0 0 6px rgba(255,90,90,.7); }
+.bb-name { font-family: var(--px); font-size: calc(5px * var(--s, 2)); color: #ffe6e6; text-shadow: 2px 2px 0 #000; letter-spacing: 1px; white-space: nowrap; }
+.bb-phase { margin-left: auto; font-family: var(--px); font-size: 7px; color: var(--dim); white-space: nowrap; }
+.bb-track { position: relative; height: calc(5px * var(--s, 2)); background: #1a0a10; border: 2px solid #000; box-shadow: inset 0 0 0 1px #3a1520; overflow: visible; }
+.bb-chip, .bb-fill { position: absolute; left: 0; top: 0; bottom: 0; }
+.bb-chip { background: #ffe6b0; }
+.bb-fill { background: linear-gradient(#ff7a8a 0 30%, var(--hp) 30% 75%, #9a1828 75%); transition: width .08s linear; }
+.bb-tick { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: #000; box-shadow: 0 0 0 1px rgba(255,210,58,.7); }
+.bb-tick span { position: absolute; top: -11px; left: -5px; font-family: var(--px); font-size: 6px; color: var(--gold); text-shadow: 1px 1px 0 #000; }
+.bb-special { margin-top: 4px; font-size: 16px; color: var(--dim); line-height: 1; min-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-special b { color: var(--k, var(--gold)); font-weight: normal; }
+.bossbar.p2 { outline-color: var(--bad); animation: bossp2 .9s infinite; }
+.bossbar.p2 .bb-phase { color: var(--bad); animation: pulse .5s infinite steps(2); }
+.bossbar.p2 .bb-fill { background: linear-gradient(#ffb0a0 0 30%, #ff3a3a 30% 75%, #a01010 75%); }
+.bossbar.dead { filter: grayscale(1) brightness(.7); }
+.bossbar.dead .bb-phase { color: var(--good); }
+@keyframes bossp2 { 50% { box-shadow: 0 4px 0 rgba(0,0,0,.45), 0 0 26px rgba(255,40,40,.75); } }
+
+.warn {
+  position: absolute; left: 0; right: 0; bottom: 34px; display: none; pointer-events: none; text-align: center; padding: 6px 0;
+  background: repeating-linear-gradient(-45deg, rgba(160,10,20,.82) 0 14px, rgba(30,0,4,.82) 14px 28px);
+  border-top: 2px solid var(--bad); border-bottom: 2px solid var(--bad);
+  font-family: var(--px); font-size: calc(6px * var(--s, 2)); color: #fff; letter-spacing: 2px; text-shadow: 2px 2px 0 #000;
+}
+.warn.on { display: block; animation: warnflash .25s infinite steps(2), warnin .2s ease-out; }
+.warn span { color: var(--k, #fff); }
+@keyframes warnflash { 50% { opacity: .55; } }
+@keyframes warnin { from { transform: scaleY(0); } }
+
+.banner.huge { font-size: calc(18px * var(--s, 2)); top: 30%; color: var(--k, var(--bad)); letter-spacing: 2px;
+  text-shadow: 4px 4px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 0 0 30px var(--k, rgba(255,60,60,.9)); }
+.banner.huge.show { animation: bannerhuge 1.5s cubic-bezier(.2,1.4,.4,1) forwards; }
+.banner.huge small { font-size: calc(5px * var(--s, 2)); letter-spacing: 0; color: #fff; }
+.banner.enrage { color: #ff3a3a; }
+@keyframes bannerhuge { 0% { opacity: 0; transform: scale(3) rotate(-4deg); } 12% { opacity: 1; transform: scale(.92) rotate(1deg); } 20% { transform: scale(1.05); } 28% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
+
+.bossintro { position: absolute; inset: 0; pointer-events: none; overflow: hidden; display: none; }
+.bossintro.show { display: block; }
+.bi-card {
+  position: absolute; left: 0; right: 0; top: 30%; padding: 12px 0 14px; text-align: center;
+  background: linear-gradient(90deg, rgba(0,0,0,0), rgba(10,4,8,.92) 18%, rgba(10,4,8,.92) 82%, rgba(0,0,0,0));
+  border-top: 2px solid var(--k2, var(--bad)); border-bottom: 2px solid var(--k2, var(--bad));
+  animation: bicard 2.4s cubic-bezier(.2,.9,.3,1) forwards;
+}
+.bi-stage { font-family: var(--px); font-size: calc(4px * var(--s, 2)); color: var(--bad); letter-spacing: 4px; }
+.bi-name { font-family: var(--px); font-size: calc(14px * var(--s, 2)); color: var(--k, var(--gold)); margin: 8px 0; letter-spacing: 2px;
+  text-shadow: 4px 4px 0 #000, 0 0 24px var(--k, rgba(255,120,40,.8)); animation: biname 2.4s ease-out forwards; }
+.bi-line { font-size: calc(10px * var(--s, 2)); color: var(--text); text-shadow: 2px 2px 0 #000; }
+@keyframes bicard { 0% { transform: translateX(110%); } 14% { transform: translateX(-2%); } 18% { transform: translateX(0); } 82% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-110%); opacity: 0; } }
+@keyframes biname { 0%, 14% { letter-spacing: 30px; opacity: 0; } 30% { letter-spacing: 2px; opacity: 1; } }
+
+.stage-wrap.shake { animation: shake .45s; }
+.stage-panel.bigshake { animation: bigshake .6s; }
+@keyframes shake { 10%, 50%, 90% { transform: translate(-4px, 2px); } 30%, 70% { transform: translate(4px, -2px); } }
+@keyframes bigshake { 10% { transform: translate(-10px, 4px) rotate(-.6deg); } 25% { transform: translate(9px, -5px) rotate(.5deg); } 40% { transform: translate(-7px, 3px); } 60% { transform: translate(5px, -2px); } 80% { transform: translate(-2px, 1px); } }

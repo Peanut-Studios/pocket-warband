@@ -210,8 +210,77 @@ export function overHtml(r, best, newBest) {
   const win = r.victory;
   return `<div class="hero-row">${r.team.map((u) => uspr(u.id)).join('')}</div>
     <h1 style="color:${win ? 'var(--good)' : 'var(--bad)'}">${win ? 'VICTORY!' : 'DEFEAT'}</h1>
-    <p>${win ? 'The Hollow King is no more. Your warband is the stuff of songs.' : `Your warband fell in stage ${r.stage}.`}</p>
+    <p>${win ? `The ${BOSSES[BOSSES.length - 1].name} is no more. Your warband is the stuff of songs.` : `Your warband fell in stage ${r.stage}.`}</p>
     <div class="stats-grid"><div>FIGHTS WON<b>${r.wins}</b></div><div>STAGE<b>${r.stage} / ${RULES.stages}</b></div><div>${newBest ? 'NEW BEST!' : 'BEST'}<b>${best}</b></div></div>
     <div class="row relic-row">${r.relics.map((id) => `<span data-tip="${esc(relicTip(id))}">${spr(id, 'px')}</span>`).join('')}</div>
     <button class="btn gold fight" data-act="new">PLAY AGAIN</button>`;
+}
+
+// ---------- boss presentation ----------
+const BOSS_LINES = {
+  boss_toad: 'The swamp rises with it.',
+  boss_warden: 'A thousand years of guarding bones.',
+  boss_wyrm: 'The throne burns. So will you.',
+};
+
+let chip = 1; // lagging "damage chip" fraction of the boss bar
+let shownBoss = '';
+
+// f: the boss fighter (or null to hide the bar). Call every frame.
+export function renderBossBar(f, dt) {
+  const bar = $('bossBar');
+  if (!f) { bar.classList.remove('on'); shownBoss = ''; return; }
+  const def = BOSSES.find((b) => b.id === f.id);
+  if (shownBoss !== f.id) {
+    shownBoss = f.id;
+    chip = Math.max(0, f.hp / f.maxHp);
+    $('bbName').textContent = (def ? def.name : f.name).toUpperCase();
+  }
+  bar.classList.add('on');
+  const frac = Math.max(0, Math.min(1, f.hp / f.maxHp));
+  if (frac > chip) chip = frac;
+  else chip += (frac - chip) * Math.min(1, dt * 2.5);
+  $('bbFill').style.width = `${frac * 100}%`;
+  $('bbChip').style.width = `${chip * 100}%`;
+  const dead = f.hp <= 0;
+  const p2 = (f.phase || 1) === 2;
+  bar.classList.toggle('p2', p2 && !dead);
+  bar.classList.toggle('dead', dead);
+  $('bbPhase').textContent = dead ? 'DEFEATED' : p2 ? 'PHASE 2 · ENRAGED' : 'PHASE 1';
+  const sp = f.special || (def && def.special);
+  $('bbSpecial').innerHTML = dead ? '' : p2 && sp
+    ? `<b class="k-${sp.kind}">${sp.name}</b> every ${sp.every === 2 ? '2nd' : sp.every === 3 ? '3rd' : `${sp.every}th`} attack`
+    : sp ? `Enrages at half HP · <b class="k-${sp.kind}">${sp.name}</b>` : '';
+}
+
+export function bossIntro(bossId, stage) {
+  const def = BOSSES.find((b) => b.id === bossId);
+  if (!def) return;
+  const el = $('bossIntro');
+  el.innerHTML = `<div class="bi-card k-${def.special ? def.special.kind : 'fire'}"><div class="bi-stage">STAGE ${stage} BOSS</div>
+    <div class="bi-name">${def.name.toUpperCase()}</div><div class="bi-line">${BOSS_LINES[bossId] || ''}</div></div>`;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+let warnTimer = 0;
+export function warn(text, kind, seconds) {
+  const el = $('warn');
+  el.className = `warn on k-${kind}`;
+  el.innerHTML = `<span>⚠ ${text} ⚠</span>`;
+  warnTimer = seconds;
+}
+export function tickWarn(dt) {
+  if (warnTimer <= 0) return;
+  warnTimer -= dt;
+  if (warnTimer <= 0) $('warn').classList.remove('on');
+}
+export function clearWarn() { warnTimer = 0; $('warn').classList.remove('on'); }
+
+export function shake(id, cls) {
+  const el = $(id);
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
 }
