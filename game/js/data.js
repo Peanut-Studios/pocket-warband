@@ -2,11 +2,13 @@
 
 export const TAGS = ['Knight', 'Ranger', 'Beast', 'Mage'];
 
+// Each tag has 4 units. 2 of a tag turn on its bonus, 4 turn on its big bonus.
+export const TIERS = [2, 4];
 export const TAG_INFO = {
-  Knight: { bonus: '+1 armor', color: '#5ab0ff' },
-  Ranger: { bonus: '+20% attack speed', color: '#7aea5a' },
-  Beast: { bonus: '+4 HP', color: '#ff9a3a' },
-  Mage: { bonus: '+1 attack', color: '#ff5a8a' },
+  Knight: { bonus: '+1 armor', big: 'SHIELD WALL: +3 armor, +8 HP', color: '#5ab0ff' },
+  Ranger: { bonus: '+20% attack speed', big: 'VOLLEY: +45% speed, every 3rd shot crits', color: '#7aea5a' },
+  Beast: { bonus: '+4 HP', big: 'BLOODLUST: +10 HP, heal 2 per hit', color: '#ff9a3a' },
+  Mage: { bonus: '+1 attack', big: 'ARCANA: +3 attack, every spell splashes', color: '#ff5a8a' },
 };
 
 // hp, atk, cd (seconds between attacks), armor (damage taken -armor, min 1).
@@ -19,22 +21,40 @@ export const TAG_INFO = {
 export const UNITS = {
   squire: { name: 'Squire', tag: 'Knight', hp: 14, atk: 3, cd: 1.0, armor: 0, ability: '', facing: 'left' },
   bulwark: { name: 'Bulwark', tag: 'Knight', hp: 22, atk: 2, cd: 1.3, armor: 1, ability: '', facing: 'left' },
+  vanguard: { name: 'Vanguard', tag: 'Knight', hp: 15, atk: 3, cd: 1.1, armor: 0, ability: 'charge', facing: 'left' },
+  halberd: { name: 'Halberdier', tag: 'Knight', hp: 16, atk: 3, cd: 1.3, armor: 0, ability: 'cleave', facing: 'left' },
   archer: { name: 'Archer', tag: 'Ranger', hp: 8, atk: 3, cd: 0.8, armor: 0, ability: '', ranged: 'arrow', facing: 'right' },
   scout: { name: 'Scout', tag: 'Ranger', hp: 9, atk: 2, cd: 0.6, armor: 0, ability: '', ranged: 'arrow', facing: 'left' },
+  nightbow: { name: 'Nightbow', tag: 'Ranger', hp: 8, atk: 3, cd: 0.9, armor: 0, ability: 'crit', ranged: 'arrow', facing: 'right' },
+  arbalist: { name: 'Arbalist', tag: 'Ranger', hp: 9, atk: 4, cd: 1.3, armor: 0, ability: 'pierce', ranged: 'bolt', facing: 'right' },
   wolf: { name: 'Wolf', tag: 'Beast', hp: 12, atk: 3, cd: 0.9, armor: 0, ability: '', facing: 'left' },
   boar: { name: 'Boar', tag: 'Beast', hp: 18, atk: 4, cd: 1.4, armor: 0, ability: '', facing: 'left' },
-  imp: { name: 'Imp', tag: 'Mage', hp: 7, atk: 4, cd: 1.2, armor: 0, ability: 'splash', ranged: 'fire', facing: 'left' },
+  direwolf: { name: 'Dire Wolf', tag: 'Beast', hp: 13, atk: 2, cd: 1.0, armor: 0, ability: 'frenzy', facing: 'left' },
+  stalker: { name: 'Stalker', tag: 'Beast', hp: 11, atk: 3, cd: 0.9, armor: 0, ability: 'pounce', facing: 'left' },
+  pyro: { name: 'Pyromancer', tag: 'Mage', hp: 7, atk: 4, cd: 1.2, armor: 0, ability: 'splash', ranged: 'fire', facing: 'left' },
   witch: { name: 'Witch', tag: 'Mage', hp: 8, atk: 2, cd: 1.0, armor: 0, ability: 'heal', ranged: 'hex', facing: 'right' },
+  frost: { name: 'Frost Sage', tag: 'Mage', hp: 8, atk: 2, cd: 1.0, armor: 0, ability: 'frost', ranged: 'frost', facing: 'right' },
+  hexer: { name: 'Hexer', tag: 'Mage', hp: 8, atk: 2, cd: 1.0, armor: 0, ability: 'curse', ranged: 'hex', facing: 'right' },
 };
 
 export const ABILITY_TEXT = {
   splash: 'Splash: also hits the enemy behind for half.',
   heal: 'Heals the most hurt ally 2 on each attack.',
   quake: 'Every 3rd attack hits every enemy.',
+  charge: 'Charge: the first hit of each fight deals triple damage.',
+  cleave: 'Cleave: hits the two front enemies.',
+  crit: 'Deadeye: every 3rd shot is a critical hit (double damage).',
+  pierce: 'Pierce: bolts ignore armor and hit the enemy behind too.',
+  frenzy: 'Frenzy: attacks 10% faster after every hit (up to 6 times).',
+  pounce: 'Pounce: leaps at the weakest enemy, wherever it stands.',
+  frost: 'Frost: a hit enemy attacks 30% slower (once per enemy).',
+  curse: 'Curse: each hit takes 1 attack from the enemy (down to 1).',
 };
+// Short label for the shop card.
+export const ABILITY_NAME = { splash: 'Splash', heal: 'Heals allies', charge: 'Charge', cleave: 'Cleave', crit: 'Deadeye', pierce: 'Pierce', frenzy: 'Frenzy', pounce: 'Pounce', frost: 'Frost', curse: 'Curse' };
 
 export const ENEMIES = {
-  slime: { name: 'Slime', hp: 10, atk: 2, cd: 1.0, armor: 0, ability: '', facing: 'right' },
+  hog: { name: 'Bog Hog', hp: 10, atk: 2, cd: 1.0, armor: 0, ability: '', facing: 'left' },
   shade: { name: 'Shade', hp: 6, atk: 2, cd: 0.6, armor: 0, ability: '', facing: 'left' },
   brute: { name: 'Gorehorn', hp: 9, atk: 3, cd: 0.9, armor: 0, ability: '', facing: 'left' },
   skeleton: { name: 'Skeleton', hp: 12, atk: 3, cd: 1.1, armor: 1, ability: '', facing: 'left' },
@@ -44,8 +64,8 @@ export const ENEMIES = {
 // Phase 2 starts at half HP: the boss attacks faster and every `special.every`-th
 // attack is a telegraphed screen-wide special that hits your whole warband.
 export const BOSSES = [
-  { id: 'boss_toad', name: 'Mossback Toad', hp: 90, atk: 5, cd: 1.2, armor: 0, ability: 'quake', minions: ['slime'], facing: 'right',
-    special: { name: 'MUD TSUNAMI', every: 3, mult: 1.2, kind: 'mud', text: 'A wave of mud hits your whole warband.' } },
+  { id: 'boss_tusker', name: 'Mossback Tusker', hp: 90, atk: 5, cd: 1.2, armor: 0, ability: 'quake', minions: ['hog'], facing: 'left',
+    special: { name: 'MUD STAMPEDE', every: 3, mult: 1.2, kind: 'mud', text: 'A stampede of mud hits your whole warband.' } },
   { id: 'boss_warden', name: 'Bone Warden', hp: 130, atk: 7, cd: 1.1, armor: 2, ability: '', minions: ['skeleton', 'skeleton'], facing: 'left',
     special: { name: 'BONE STORM', every: 3, mult: 0.8, kind: 'bone', text: 'A storm of bones hits your whole warband.' } },
   { id: 'boss_wyrm', name: 'Ember Wyrm', hp: 170, atk: 9, cd: 1.0, armor: 1, ability: 'splash', ranged: 'fire', minions: ['brute', 'shade', 'skeleton'], facing: 'left',

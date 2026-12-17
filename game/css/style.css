@@ -135,12 +135,16 @@ button { font: inherit; color: inherit; }
 
 /* ---------- synergies ---------- */
 .syn { display: grid; gap: 6px; }
-.synrow { display: grid; grid-template-columns: 74px 52px 1fr; align-items: center; gap: 8px; padding: 3px 6px; background: var(--panel2); border: 2px solid var(--line); }
+.synrow { display: grid; grid-template-columns: 74px 64px 1fr; align-items: center; gap: 8px; padding: 3px 6px; background: var(--panel2); border: 2px solid var(--line); }
 .synrow.on { border-color: currentColor; }
 .synrow .tn { font-family: var(--px); font-size: 7px; }
 .synrow .tp { display: flex; gap: 3px; }
 .synrow .tp span { width: 12px; height: 12px; border: 2px solid var(--line2); background: var(--bg2); }
 .synrow .tp span.f { background: currentColor; border-color: currentColor; }
+.synrow .tp span.mark { box-shadow: 0 3px 0 -1px currentColor; }
+.synrow.max { animation: synmax 1.6s ease-in-out infinite; }
+.synrow .tb em.big { color: #fff; text-shadow: 0 0 6px currentColor; }
+@keyframes synmax { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 10px 1px currentColor; } }
 .synrow .tb { color: var(--dim); font-size: 17px; }
 .synrow.on .tb { color: var(--text); }
 .synrow .tb em { font-style: normal; color: var(--gold); }
@@ -227,6 +231,7 @@ button { font: inherit; color: inherit; }
 .floater { position: absolute; transform: translate(-50%, -50%); font-family: var(--px); font-size: 12px; color: #fff; text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 2px 0 #000; animation: floatup .9s ease-out forwards; white-space: nowrap; }
 .floater.hurt { color: #ff8a9a; }
 .floater.crit { color: var(--gold); font-size: 16px; }
+.floater.crit.huge { font-size: 24px; color: #fff3a0; text-shadow: 0 0 8px #ff9a3a, 2px 2px 0 #000; }
 .floater.heal { color: var(--good); }
 .floater.gold { color: var(--gold); font-size: 14px; }
 @keyframes floatup { 0% { opacity: 0; transform: translate(-50%, -20%) scale(1.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -260%); } }
@@ -279,6 +284,7 @@ button { font: inherit; color: inherit; }
 .banner.huge.show { animation: bannerhuge 1.5s cubic-bezier(.2,1.4,.4,1) forwards; }
 .banner.huge small { font-size: calc(5px * var(--s, 2)); letter-spacing: 0; color: #fff; }
 .banner.enrage { color: #ff3a3a; }
+.banner.k-tag-Knight { --k: #5ab0ff; } .banner.k-tag-Ranger { --k: #7aea5a; } .banner.k-tag-Beast { --k: #ff9a3a; } .banner.k-tag-Mage { --k: #ff5a8a; }
 @keyframes bannerhuge { 0% { opacity: 0; transform: scale(3) rotate(-4deg); } 12% { opacity: 1; transform: scale(.92) rotate(1deg); } 20% { transform: scale(1.05); } 28% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
 
 .bossintro { position: absolute; inset: 0; pointer-events: none; overflow: hidden; display: none; }

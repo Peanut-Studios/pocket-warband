@@ -159,11 +159,13 @@ export class Scene {
           const ca = this.center(a);
           const cb = this.center(b);
           const dir = a.ally ? 1 : -1;
-          this.missiles.push({ kind: e.ranged, big: a.boss, x0: ca.x + dir * (a.boss ? 24 : 8), y0: ca.y - (a.boss ? 14 : 2), x1: cb.x, y1: cb.y, t: 0, dur: 0.16, arc: e.ranged === 'arrow' ? 10 : 4 });
+          this.missiles.push({ kind: e.ranged, big: a.boss, x0: ca.x + dir * (a.boss ? 24 : 8), y0: ca.y - (a.boss ? 14 : 2), x1: cb.x, y1: cb.y, t: 0, dur: 0.16, arc: e.ranged === 'arrow' ? 10 : e.ranged === 'bolt' ? 1 : 4 });
           pending = 0.16;
           if (a.boss) a.lunge = 0.6;
         } else {
           a.lunge = 1;
+          a.lungeAmp = e.pounce ? 3 : 1;
+          if (e.pounce) this.parts.burst(a.x, a.y - 8, 10, { type: 'streak', angle: 0, spread: 0.6, color: ['#ff9a3a', '#ffffff'], speed: 120, life: 0.2, g: 0 });
           this.dust(a.x - (a.ally ? 4 : -4), a.y, a.boss ? 8 : 3);
           pending = 0.06;
         }
@@ -202,8 +204,13 @@ export class Scene {
     const cy = Math.round(c.y);
     if (e.type === 'damage') {
       a.flash = 1;
-      const big = e.boss || e.amount >= 8;
-      this.float(cx, a.y - a.size + this.hover(a) - 4, `${e.amount}`, a.ally ? 'hurt' : (big ? 'crit' : 'dmg'));
+      const big = e.boss || e.crit || e.amount >= 8;
+      this.float(cx, a.y - a.size + this.hover(a) - 4, `${e.amount}${e.crit ? '!' : ''}`, a.ally ? 'hurt' : (e.crit ? 'crit huge' : big ? 'crit' : 'dmg'));
+      if (e.crit) {
+        this.effects.push({ type: 'ring', x: cx, y: cy, rx0: 3, rx1: 22, ratio: 1, t: 0, dur: 0.3, color: '#ffd23a', add: true, thick: 2 });
+        this.parts.burst(cx, cy, 22, { type: 'glow', add: true, color: ['#ffd23a', '#fff0b0', '#ffffff'], speed: 130, g: 40, life: 0.5 });
+        this.shake = Math.max(this.shake, 5);
+      }
       const from = this.actor(e.from);
       if (e.special) {
         this.parts.burst(cx, cy, 12, { type: 'streak', color: ['#ff6a7a', '#ffffff', '#ffb0a0'], speed: 90, life: 0.35, g: 60 });
@@ -238,6 +245,11 @@ export class Scene {
       this.effects.push({ type: 'ring', x: cx, y: a.y, rx0: 2, rx1: 16, ratio: 0.3, t: 0, dur: 0.35, color: '#ffffff' });
     } else if (e.type === 'phase') {
       this.enrage(a);
+    } else if (e.type === 'proc') {
+      const col = { frost: ['#8fe8ff', '#ffffff', '#3ab0ff'], curse: ['#b05aff', '#ff9aff'], frenzy: ['#ff5a3a', '#ffd23a'] }[e.kind] || ['#ffd23a', '#ffffff'];
+      this.float(cx, a.y - a.size - 14, e.text, e.kind === 'frost' ? 'heal' : 'gold');
+      this.parts.burst(cx, cy, 12, { type: 'glow', add: true, color: col, speed: 60, g: -20, life: 0.6 });
+      if (e.kind === 'frost' || e.kind === 'curse') this.effects.push({ type: 'ring', x: cx, y: a.y, rx0: 2, rx1: 12, ratio: 0.3, t: 0, dur: 0.4, color: col[0], add: true });
     }
   }
 
@@ -527,7 +539,10 @@ export class Scene {
     if (m.t < 0) return;
     const k = Math.min(1, m.t / m.dur);
     const p = this.missilePos(m, k);
-    if (m.kind === 'arrow' && Math.random() < 0.8) this.parts.add({ type: 'px', x: p.x, y: p.y, life: 0.15, color: '#e8dcc0' });
+    if ((m.kind === 'arrow' || m.kind === 'bolt') && Math.random() < 0.8) this.parts.add({ type: 'px', x: p.x, y: p.y, life: 0.15, color: m.kind === 'bolt' ? '#c8d8ff' : '#e8dcc0' });
+    else if (m.kind === 'frost') {
+      if (Math.random() < 0.9) this.parts.add({ type: 'glow', add: true, x: p.x + rand(-2, 2), y: p.y + rand(-2, 2), vy: rand(-6, 6), life: 0.35, color: pick(['#8fe8ff', '#ffffff', '#3ab0ff']), size: 1 });
+    }
     else if (m.kind === 'fire') {
       for (let i = 0; i < (m.big ? 3 : 1); i++) this.parts.add({ type: 'glow', add: true, x: p.x + rand(-1, 1), y: p.y + rand(-1, 1), vx: rand(-10, 10), vy: rand(-20, 0), life: rand(0.2, 0.35), color: pick(FIRE), size: m.big ? 2 : 1 });
     } else if (m.kind === 'hex') {
@@ -540,6 +555,11 @@ export class Scene {
       m.done = true;
       const x = m.x1; const y = m.y1;
       if (m.kind === 'arrow') this.parts.burst(x, y, 4, { type: 'streak', color: '#e8dcc0', speed: 50, life: 0.2, g: 60 });
+      else if (m.kind === 'bolt') this.parts.burst(x, y, 10, { type: 'streak', angle: 0, spread: 0.8, color: ['#c8d8ff', '#ffffff'], speed: 140, life: 0.25, g: 20 });
+      else if (m.kind === 'frost') {
+        this.parts.burst(x, y, 16, { type: 'shard', color: ['#8fe8ff', '#ffffff', '#3ab0ff'], speed: 70, lift: -30, g: 200, life: 0.6, floor: GROUND + 4 });
+        this.effects.push({ type: 'ring', x, y, rx0: 2, rx1: 12, ratio: 1, t: 0, dur: 0.25, color: '#8fe8ff', add: true });
+      }
       else if (m.kind === 'fire') this.explode(x, y, m.big ? 1.2 : 0.5);
       else if (m.kind === 'hex') {
         this.parts.burst(x, y, 14, { type: 'glow', add: true, color: ['#b05aff', '#ff9aff', '#ffffff'], speed: 60, g: -10, life: 0.5 });
@@ -713,7 +733,7 @@ export class Scene {
     } else {
       oy = a.dying ? 0 : Math.round(Math.sin(this.t * 3.2 + a.anim) * 1.2);
     }
-    const lunge = Math.round(Math.sin(a.lunge * Math.PI) * (a.boss ? 12 : 7)) * dir;
+    const lunge = Math.round(Math.sin(a.lunge * Math.PI) * (a.boss ? 12 : 7) * (a.lungeAmp || 1)) * dir;
     const enter = Math.round((1 - a.enter) * (1 - a.enter) * 30) * -dir;
     const x = Math.round(a.x - w / 2 + lunge + enter + ox);
     let y = Math.round(a.y - h + oy);
@@ -860,7 +880,12 @@ export class Scene {
     const x = Math.round(p.x);
     const y = Math.round(p.y);
     const dir = Math.sign(m.x1 - m.x0) || 1;
-    if (m.kind === 'arrow') {
+    if (m.kind === 'bolt') {
+      c.fillStyle = '#8a9ab8';
+      c.fillRect(Math.round(x - 5 * dir), y, 8, 2);
+      c.fillStyle = '#ffffff';
+      c.fillRect(Math.round(x + 3 * dir), y - 1, 2, 4);
+    } else if (m.kind === 'arrow') {
       c.fillStyle = '#e8dcc0';
       c.fillRect(Math.round(x - 4 * dir), y, 6, 1);
       c.fillStyle = '#ffffff';
@@ -880,9 +905,9 @@ export class Scene {
       c.fillStyle = '#fff0b0';
       c.fillRect(x - 1, y - 1, 2, 2);
     } else {
-      const col = m.kind === 'fire' ? ['#ff9a3a', '#ffd23a'] : ['#b05aff', '#ff9aff'];
+      const col = m.kind === 'fire' ? ['#ff9a3a', '#ffd23a'] : m.kind === 'frost' ? ['#3ab0ff', '#e8fbff'] : ['#b05aff', '#ff9aff'];
       c.globalCompositeOperation = 'lighter';
-      c.drawImage(glowSprite(m.kind === 'fire' ? '255,140,40' : '190,90,255', 6, 0.8), x - 6, y - 6);
+      c.drawImage(glowSprite(m.kind === 'fire' ? '255,140,40' : m.kind === 'frost' ? '120,220,255' : '190,90,255', 6, 0.8), x - 6, y - 6);
       c.globalCompositeOperation = 'source-over';
       c.fillStyle = col[0];
       c.fillRect(x - 2, y - 2, 5, 5);

@@ -22,15 +22,23 @@ PICKS = {
     "scout": ("ranger", 3),  # hooded, side profile
     "wolf": ("wolf", 2),
     "boar": ("boar", 0),
-    "imp": ("imp", 0),
+    "vanguard": ("knight", 7),  # lunging, plume trails right: faces left
+    "halberd": ("knight", 9),  # halberd held out left, plume right: faces left
+    "nightbow": ("archer", 4),  # dark archer aiming right
+    "arbalist": ("archer", 9),  # crossbow aimed right
+    "direwolf": ("wolf", 6),  # red-eyed wolf, head left
+    "stalker": ("wolf", 4),  # prowling wolf, head left
+    "pyro": ("mage", 0),  # fire-staff wizard, turned left
     "witch": ("witch", 4),
+    "frost": ("mage", 4),  # blue wizard, turned right
+    "hexer": ("witch", 5),  # staff witch, turned right
     # enemies
-    "slime": ("slime", 8),  # eyes to one side: reads as a side view
+    "hog": ("boar", 2),  # grey bog hog, side view, head left
     "shade": ("imp", 2),  # side-view shadow beast
     "brute": ("imp", 8),  # side-view horned beast
     "skeleton": ("skeleton", 4),  # crouched side view
     # bosses
-    "boss_toad": ("giant_toad", 7),  # toad on a mossy rock, side view
+    "boss_tusker": ("boar", 4),  # moss-backed boar, side view, head left
     "boss_warden": ("skeleton_king", 1),  # pointing its blade, side view
     "boss_wyrm": ("undead", 3),  # fire drake, side view
     # items
@@ -59,6 +67,44 @@ PICKS = {
 
 FLIP: set[str] = set()  # mirroring happens in the game (data.js facing)
 
+# Hue shifts (degrees) so two similar atlas sprites read apart: the Pyromancer's
+# blue robe and hat turn red. Only clearly blue pixels move.
+RECOLOR = {"pyro": 140}
+# Warm tints for grey sprites (hue 0-1, saturation): the Stalker becomes a sandy
+# jackal so it does not look like the other wolves.
+TINT = {"stalker": (0.08, 0.5)}
+
+
+def tint(img: Image.Image, hue: float, sat: float) -> Image.Image:
+    import colorsys
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if s < 0.45 and v > 0.2:  # greys only; keep outlines and eyes
+                r2, g2, b2 = colorsys.hsv_to_rgb(hue, sat, min(1, v * 1.25))
+                px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
+    return img
+
+
+def recolor(img: Image.Image, shift: int) -> Image.Image:
+    import colorsys
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if s > 0.25 and 0.5 < h < 0.75:  # blues only
+                h = (h + shift / 360) % 1
+                r2, g2, b2 = colorsys.hsv_to_rgb(h, s, v)
+                px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
+    return img
+
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
@@ -76,6 +122,10 @@ def main() -> None:
         assert img.size == (16, 16), f"{src} is {img.size}"
         if name in FLIP:
             img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        if name in RECOLOR:
+            img = recolor(img, RECOLOR[name])
+        if name in TINT:
+            img = tint(img, *TINT[name])
         img.save(OUT / f"{name}.png")
         rows.append(f"{name}: atlas row {Path(files[idx]).stem}")
     print(f"wrote {len(PICKS)} sprites")

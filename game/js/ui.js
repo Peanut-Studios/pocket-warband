@@ -1,5 +1,5 @@
 // DOM rendering for everything around the canvas. Reads the game, never changes it.
-import { mustFlip, TAGS, TAG_INFO, UNITS, ITEMS, RELICS, BOSSES, ENEMIES, RULES, ABILITY_TEXT, STAGE_THEMES, effectText } from './data.js';
+import { mustFlip, TAGS, TIERS, TAG_INFO, ABILITY_NAME, UNITS, ITEMS, RELICS, BOSSES, ENEMIES, RULES, ABILITY_TEXT, STAGE_THEMES, effectText } from './data.js';
 
 export const $ = (id) => document.getElementById(id);
 const spr = (id, cls = 'px') => `<img src="assets/sprites/${id}.png" class="${cls}" alt="">`;
@@ -17,7 +17,7 @@ export function unitTip(id, f) {
   const d = UNITS[id];
   const ab = d.ability ? `<br>${ABILITY_TEXT[d.ability]}` : '';
   const stats = f ? `<br>${unitStats(f)}` : `<br>${d.hp} HP · ${d.atk} ATK · ${(1 / d.cd).toFixed(1)}/s`;
-  return `<h4>${d.name}</h4><span class="tag-${d.tag}">${d.tag}</span>: ${TAG_INFO[d.tag].bonus} with 2 or more.${stats}${ab}`;
+  return `<h4>${d.name}</h4><span class="tag-${d.tag}">${d.tag}</span> (${TIERS[0]}): ${TAG_INFO[d.tag].bonus}.<br><span class="tag-${d.tag}">${d.tag}</span> (${TIERS[1]}): ${TAG_INFO[d.tag].big}.${stats}${ab}`;
 }
 
 export function itemTip(id) {
@@ -104,7 +104,7 @@ export function renderShop(g) {
     if (o.kind === 'unit') {
       const d = UNITS[o.id];
       nm = `${d.name} <span class="tagpill tag-${d.tag}">${d.tag.toUpperCase()}</span>`;
-      ds = `${d.hp} HP · ${d.atk} ATK · ${(1 / d.cd).toFixed(1)}/s${d.ability ? `<br><em>${d.ability === 'splash' ? 'Splash' : 'Heals allies'}</em>` : ''}`;
+      ds = `${d.hp} HP · ${d.atk} ATK · ${(1 / d.cd).toFixed(1)}/s${d.ability ? `<br><em>${ABILITY_NAME[d.ability]}</em>` : ''}`;
       tip = unitTip(o.id);
     } else {
       const it = ITEMS[o.id];
@@ -133,10 +133,12 @@ export function renderSynergies(g) {
   const counts = g.run.tagCounts();
   $('syn').innerHTML = TAGS.map((t) => {
     const n = counts[t];
-    const tier = n >= 3 ? 2 : n >= 2 ? 1 : 0;
-    const pips = [0, 1, 2].map((k) => `<span class="${k < n ? 'f' : ''}"></span>`).join('');
-    const txt = tier === 2 ? `<em>${TAG_INFO[t].bonus} ×2</em>` : tier === 1 ? `<em>${TAG_INFO[t].bonus}</em> (×2 at 3)` : `${TAG_INFO[t].bonus} at 2`;
-    return `<div class="synrow tag-${t} ${tier ? 'on' : ''}"><span class="tn">${t.toUpperCase()}</span><span class="tp">${pips}</span><span class="tb">${txt}</span></div>`;
+    const tier = n >= TIERS[1] ? 2 : n >= TIERS[0] ? 1 : 0;
+    const pips = [0, 1, 2, 3].map((k) => `<span class="${k < n ? 'f' : ''} ${k === TIERS[0] - 1 || k === TIERS[1] - 1 ? 'mark' : ''}"></span>`).join('');
+    const info = TAG_INFO[t];
+    const tip = `<h4>${t}</h4>${TIERS[0]}: ${info.bonus}<br>${TIERS[1]}: ${info.big}`;
+    const txt = tier === 2 ? `<em class="big">${info.big}</em>` : tier === 1 ? `<em>${info.bonus}</em> · ${TIERS[1]}: ${info.big.split(':')[0]}` : `${TIERS[0]}: ${info.bonus}`;
+    return `<div class="synrow tag-${t} ${tier ? 'on' : ''} ${tier === 2 ? 'max' : ''}" data-tip="${esc(tip)}"><span class="tn">${t.toUpperCase()}</span><span class="tp">${pips}</span><span class="tb">${txt}</span></div>`;
   }).join('');
 }
 
@@ -178,13 +180,13 @@ export function modal(html) {
 export function closeModal() { $('modal').classList.remove('on'); }
 
 export function titleHtml(best) {
-  return `<div class="hero-row">${['squire', 'archer', 'wolf', 'imp', 'bulwark', 'scout', 'boar', 'witch'].map((id) => uspr(id)).join('')}</div>
+  return `<div class="hero-row">${['vanguard', 'archer', 'direwolf', 'pyro', 'halberd', 'nightbow', 'boar', 'frost'].map((id) => uspr(id)).join('')}</div>
     <h1>POCKET<br>WARBAND</h1>
     <p>Draft a tiny warband. Kit it out. Watch it fight.</p>
     <ul class="how">
       <li>Pick a <em>starter</em>, then buy units and items in the <em>shop</em>.</li>
       <li>Buy a unit you already own to <em>level it up</em> (up to ★★★).</li>
-      <li>2 of a tag gives a <em>synergy</em>; items are stronger on their favoured tag.</li>
+      <li>2 of a tag gives a <em>synergy</em>, 4 of a tag a <em>big</em> one. Items are stronger on their favoured tag.</li>
       <li>Fights play themselves. Win for gold, lose and you drop a heart.</li>
       <li>Beat the <em>boss</em> of each stage to choose a relic. Clear 3 stages to win.</li>
     </ul>
@@ -218,7 +220,7 @@ export function overHtml(r, best, newBest) {
 
 // ---------- boss presentation ----------
 const BOSS_LINES = {
-  boss_toad: 'The swamp rises with it.',
+  boss_tusker: 'The bog shakes when it charges.',
   boss_warden: 'A thousand years of guarding bones.',
   boss_wyrm: 'The throne burns. So will you.',
 };
