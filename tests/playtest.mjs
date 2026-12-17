@@ -4,7 +4,7 @@
 // never delete checks to make it pass.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { UNITS, ENEMIES, BOSSES, RULES, PHASE2, drawnFacing } from '../game/js/data.js';
+import { UNITS, ENEMIES, BOSSES, RULES, PHASE2, TAGS, TIERS, ABILITY_TEXT, drawnFacing } from '../game/js/data.js';
 import { Run } from '../game/js/run.js';
 import { Battle, TIME_LIMIT } from '../game/js/battle.js';
 import { Bot } from '../game/js/bot.js';
@@ -52,18 +52,38 @@ function checkRules() {
   r.swap(0, 1);
   check(r.team[0].id === 'wolf' && r.team[1].id === 'squire', 'swapping changes the front unit');
 
-  // Tag synergy: two Knights get +1 armor, three get +2.
+  // Every tag has enough units to reach its big bonus.
+  for (const t of TAGS) {
+    const n = Object.values(UNITS).filter((u) => u.tag === t).length;
+    check(n >= TIERS[1], `${t} has ${n} units, enough for the ${TIERS[1]}-unit big bonus`);
+  }
+  for (const [id, u] of Object.entries(UNITS)) if (u.ability) check(!!ABILITY_TEXT[u.ability], `${id}'s ability is explained`);
+
+  // Tag synergy: 2 Knights get +1 armor, 4 get the Shield Wall (+3 armor, +8 HP).
   const k = new Run(SEED);
   k.team = [{ id: 'squire', level: 1, item: '' }];
   const armor1 = k.buildTeam()[0].armor;
   k.team.push({ id: 'bulwark', level: 1, item: '' });
   const armor2 = k.buildTeam()[0].armor;
-  k.team.push({ id: 'squire', level: 1, item: '' });
+  k.team.push({ id: 'vanguard', level: 1, item: '' });
   const armor3 = k.buildTeam()[0].armor;
-  check(armor2 === armor1 + 1 && armor3 === armor1 + 2, `Knight synergy armor ${armor1}/${armor2}/${armor3}`);
+  k.team.push({ id: 'halberd', level: 1, item: '' });
+  const four = k.buildTeam()[0];
+  check(armor2 === armor1 + 1 && armor3 === armor2 && four.armor === armor1 + 3 && four.maxHp === UNITS.squire.hp + 8,
+    `Knight synergy armor ${armor1}/${armor2}/${armor3}/${four.armor}, Shield Wall HP ${four.maxHp}`);
   const m = new Run(SEED);
-  m.team = [{ id: 'imp', level: 1, item: '' }, { id: 'witch', level: 1, item: '' }];
-  check(m.buildTeam()[0].atk === UNITS.imp.atk + 1, 'Mage synergy +1 attack');
+  m.team = [{ id: 'pyro', level: 1, item: '' }, { id: 'witch', level: 1, item: '' }];
+  check(m.buildTeam()[0].atk === UNITS.pyro.atk + 1, 'Mage synergy +1 attack');
+  m.team.push({ id: 'frost', level: 1, item: '' }, { id: 'hexer', level: 1, item: '' });
+  const arc = m.buildTeam();
+  check(arc[0].atk === UNITS.pyro.atk + 3 && arc.every((f) => f.arcana), 'Arcana: 4 Mages get +3 attack and all splash');
+  const rg = new Run(SEED);
+  rg.team = ['archer', 'scout', 'nightbow', 'arbalist'].map((id) => ({ id, level: 1, item: '' }));
+  const vol = rg.buildTeam();
+  check(vol.every((f) => f.volley) && Math.abs(vol[0].cd - UNITS.archer.cd * 0.55) < 1e-9, 'Volley: 4 Rangers are 45% faster and crit every 3rd shot');
+  const bs = new Run(SEED);
+  bs.team = ['wolf', 'boar', 'direwolf', 'stalker'].map((id) => ({ id, level: 1, item: '' }));
+  check(bs.buildTeam().every((f) => f.lifesteal === 2) && bs.buildTeam()[0].maxHp === UNITS.wolf.hp + 10, 'Bloodlust: 4 Beasts get +10 HP and heal 2 per hit');
 
   // Item/character synergy: an item is stronger on its favoured tag.
   const onFav = new Run(SEED); onFav.team = [{ id: 'archer', level: 1, item: 'item_bow' }];
@@ -81,6 +101,8 @@ function checkRules() {
   check(rel.buildTeam()[1].maxHp === hpBefore + 6, 'Iron Banner adds 6 HP');
   rel.relics = ['relic_crown'];
   check(rel.tagTier('Knight') === 1, 'Twin Crown counts one extra unit');
+  rel.team = ['squire', 'bulwark', 'vanguard'].map((id) => ({ id, level: 1, item: '' }));
+  check(rel.tagTier('Knight') === 2, 'Twin Crown lets 3 Knights reach the Shield Wall');
 
   // Rewards: a win pays gold, a loss costs a heart, a boss win offers relics.
   const w = new Run(SEED);
@@ -106,6 +128,41 @@ function checkRules() {
   let revived = false;
   while (fight.result === 0) { fight.step(STEP); if (fight.events.some((e) => e.type === 'revive')) revived = true; }
   check(revived && fight.result === -1, 'Phoenix Feather revives once, then the ally can fall');
+}
+
+// The new abilities do what their text says, in a real Battle.
+function duel(id, foes, steps = 1, setup = null) {
+  const r = new Run(SEED);
+  r.team = [{ id, level: 1, item: '' }];
+  const ally = r.buildTeam();
+  if (setup) setup(ally[0]);
+  const enemy = foes.map((f, i) => ({ ...ally[0], ...f, id: `dummy${i}`, name: 'Dummy', maxHp: f.hp, ability: '', ranged: '', special: null, isBoss: false, timer: 99, cd: 99, lifesteal: 0, volley: false, arcana: false, frosted: false }));
+  const b = new Battle(ally, enemy);
+  ally[0].timer = 0;
+  const events = [];
+  for (let i = 0; i < steps; i++) { b.step(STEP); events.push(...b.events); ally[0].timer = Math.min(ally[0].timer, 0); }
+  return { ally: ally[0], enemy, events };
+}
+
+function checkAbilities() {
+  const dmg = (ev, idx) => ev.filter((e) => e.type === 'damage' && e.to.index === idx && !e.to.ally).reduce((s, e) => s + e.amount, 0);
+  const ch = duel('vanguard', [{ hp: 100, armor: 0, atk: 1 }]);
+  check(dmg(ch.events, 0) === UNITS.vanguard.atk * 3 && ch.events.some((e) => e.type === 'proc' && e.text === 'CHARGE!'), 'Vanguard: the first hit deals triple damage');
+  const cl = duel('halberd', [{ hp: 100, armor: 0, atk: 1 }, { hp: 100, armor: 0, atk: 1 }]);
+  check(dmg(cl.events, 0) === UNITS.halberd.atk && dmg(cl.events, 1) === UNITS.halberd.atk, 'Halberdier: cleave hits the two front enemies');
+  const cr = duel('nightbow', [{ hp: 100, armor: 0, atk: 1 }], 3);
+  const hits = cr.events.filter((e) => e.type === 'damage').map((e) => e.amount);
+  check(hits.length === 3 && hits[2] === hits[0] * 2 && cr.events.some((e) => e.crit), `Nightbow: every 3rd shot is a crit (${hits.join(',')})`);
+  const pc = duel('arbalist', [{ hp: 100, armor: 3, atk: 1 }, { hp: 100, armor: 3, atk: 1 }]);
+  check(dmg(pc.events, 0) === UNITS.arbalist.atk && dmg(pc.events, 1) === UNITS.arbalist.atk, 'Arbalist: bolts ignore armor and pierce to the enemy behind');
+  const fr = duel('direwolf', [{ hp: 999, armor: 0, atk: 1 }], 8);
+  check(fr.ally.frenzy === 6 && Math.abs(fr.ally.cd - UNITS.direwolf.cd * 0.9 ** 6) < 1e-9, 'Dire Wolf: frenzy speeds it up 6 times, then stops');
+  const po = duel('stalker', [{ hp: 100, armor: 0, atk: 1 }, { hp: 5, armor: 0, atk: 1 }]);
+  check(dmg(po.events, 1) > 0 && dmg(po.events, 0) === 0, 'Stalker: pounces on the weakest enemy');
+  const fz = duel('frost', [{ hp: 100, armor: 0, atk: 1 }], 2);
+  check(fz.enemy[0].frosted && Math.abs(fz.enemy[0].cd - 99 * 1.3) < 1e-9, 'Frost Sage: slows a hit enemy once');
+  const cu = duel('hexer', [{ hp: 100, armor: 0, atk: 2 }], 3);
+  check(cu.enemy[0].atk === 1, 'Hexer: curse lowers attack, never below 1');
 }
 
 // Every fighter looks at the other side once drawn: allies right, enemies left.
@@ -223,9 +280,9 @@ function checkBosses() {
       if (hpMult > 1) check(b.specials >= 2, `${tag} fires its special at least twice in a long fight (${b.specials})`);
     }
   }
-  // The toad's quake is its phase-1 attack.
-  const toad = bossFight(1, STRONG_TEAM.slice(0, 2).map((u) => ({ ...u, level: 1, item: '' })), 2);
-  check(toad.quakeInPhase1 >= 1, `Mossback Toad quakes in phase 1 (${toad.quakeInPhase1})`);
+  // The Tusker's quake is its phase-1 attack.
+  const tusker = bossFight(1, STRONG_TEAM.slice(0, 2).map((u) => ({ ...u, level: 1, item: '' })), 2);
+  check(tusker.quakeInPhase1 >= 1, `Mossback Tusker quakes in phase 1 (${tusker.quakeInPhase1})`);
 }
 
 // Plays one whole run with the bot. Battles run at 60 steps per second like the game.
@@ -310,6 +367,7 @@ function balance(n = 200) {
 }
 
 checkRules();
+checkAbilities();
 checkFacing();
 checkBosses();
 botPlaysARun();

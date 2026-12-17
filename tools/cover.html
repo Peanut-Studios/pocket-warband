@@ -22,7 +22,7 @@ const scene = new Scene(document.getElementById('scene'), sp, document.getElemen
 scene.setTheme(2);
 const run = new Run(1);
 run.stage = 3; run.round = 3;
-run.team = ['bulwark', 'wolf', 'archer', 'witch', 'imp'].map((id) => ({ id, level: 2, item: '' }));
+run.team = ['halberd', 'direwolf', 'nightbow', 'frost', 'pyro'].map((id) => ({ id, level: 2, item: '' }));
 run.nextEnemies = ['brute', 'boss_wyrm'];
 scene.setLineup(run.buildTeam(), run.buildEnemies());
 for (let i = 0; i < 40; i++) scene.update(1 / 30);

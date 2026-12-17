@@ -1,6 +1,6 @@
 // The rules of one run: gold, hearts, team, shop, stages, relics. No drawing.
 // A team member is {id, level, item}. A shop offer is {kind: 'unit'|'item', id, sold}.
-import { TAGS, UNITS, ENEMIES, BOSSES, ITEMS, RELICS, RULES } from './data.js';
+import { TAGS, TIERS, UNITS, ENEMIES, BOSSES, ITEMS, RELICS, RULES } from './data.js';
 import { makeRng } from './rng.js';
 import { makeFighter } from './battle.js';
 
@@ -117,10 +117,10 @@ export class Run {
     return counts;
   }
 
-  // 0 = no bonus, 1 = bonus (2+ units), 2 = double bonus (3+ units).
+  // 0 = no bonus, 1 = bonus (2+ units), 2 = big bonus (4+ units).
   tagTier(tag) {
     const n = this.tagCounts()[tag];
-    return n >= 3 ? 2 : n >= 2 ? 1 : 0;
+    return n >= TIERS[1] ? 2 : n >= TIERS[0] ? 1 : 0;
   }
 
   itemFx(u) {
@@ -143,10 +143,13 @@ export class Run {
       f.maxHp = Math.round(f.maxHp * (1 + 0.5 * (u.level - 1)));
       f.atk += u.level - 1;
       const tier = this.tagTier(def.tag);
-      if (def.tag === 'Knight') f.armor += tier;
-      if (def.tag === 'Ranger') f.cd *= Math.pow(0.8, tier);
-      if (def.tag === 'Beast') f.maxHp += 4 * tier;
-      if (def.tag === 'Mage') f.atk += tier;
+      if (def.tag === 'Knight') { f.armor += [0, 1, 3][tier]; f.maxHp += tier === 2 ? 8 : 0; }
+      if (def.tag === 'Ranger') { f.cd *= [1, 0.8, 0.55][tier]; f.volley = tier === 2; }
+      if (def.tag === 'Beast') { f.maxHp += [0, 4, 10][tier]; f.lifesteal += tier === 2 ? 2 : 0; }
+      if (def.tag === 'Mage') {
+        f.atk += [0, 1, 3][tier];
+        f.arcana = tier === 2;
+      }
       if (u.item) {
         f.item = u.item;
         const fx = this.itemFx(u);

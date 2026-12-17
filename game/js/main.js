@@ -1,5 +1,5 @@
 // Wires the rules (Run, Battle), the canvas (Scene) and the page (ui.js) together.
-import { UNITS, ITEMS, RELICS, BOSSES, ENEMIES, RULES } from './data.js';
+import { UNITS, ITEMS, RELICS, BOSSES, ENEMIES, RULES, TAGS, TAG_INFO } from './data.js';
 import { Run } from './run.js';
 import { Battle } from './battle.js';
 import { Scene, loadSprites, W, H } from './scene.js';
@@ -82,8 +82,16 @@ function pickStarter(i) {
 function buy(i) {
   const r = game.run;
   const o = r.shop[i];
-  if (game.phase !== 'shop' || !r.buy(i)) return;
+  if (game.phase !== 'shop') return;
+  const before = TAGS.map((t) => r.tagTier(t));
+  if (!r.buy(i)) return;
   let spark = null;
+  TAGS.forEach((t, k) => {
+    const tier = r.tagTier(t);
+    if (tier <= before[k]) return;
+    if (tier === 2) ui.banner(TAG_INFO[t].big.split(':')[0], `huge k-tag-${t}`, `${t} big bonus:${TAG_INFO[t].big.split(':')[1]}`);
+    else ui.toast(`<b>${t} synergy!</b> ${TAG_INFO[t].bonus}`, 'gold');
+  });
   if (o.kind === 'unit') {
     const at = r.findUnit(o.id);
     const u = r.team[at];
